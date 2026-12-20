@@ -112,5 +112,8 @@ wh3-general-history/
 
 ## License / 라이선스
 
-Code is licensed under the MIT License. Game map images and localized game data belong to Creative Assembly / Games Workshop.  
-직접 작성한 코드는 MIT 라이선스를 따르며, 게임 지도 이미지 및 로컬라이제이션 데이터의 권리는 Creative Assembly / Games Workshop에 있습니다.
+This is a free, non-commercial fan-made project. Source code written by the author is licensed under the MIT License.  
+Game assets—including map images (`maps/`), faction shield icons (`ui/flags/`), and localized game data—belong to **Creative Assembly** and **Games Workshop**, and are not covered by the MIT License. If the rights holders request removal of any game assets, they will be removed promptly.
+
+본 프로젝트는 무료·비상업적 팬 프로젝트이며, 직접 작성한 소스 코드는 MIT 라이선스를 따릅니다.  
+지도 이미지(`maps/`), 세력 방패 문장(`ui/flags/`), 로컬라이제이션 데이터 등 모든 게임 에셋의 권리는 **Creative Assembly** 및 **Games Workshop**에 있으며 MIT 라이선스 적용 대상이 아닙니다. 권리자 측의 삭제 요청이 있을 경우 해당 에셋은 즉시 제거됩니다.
