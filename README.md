@@ -1,5 +1,7 @@
 # WH3 General History Replay Viewer
 
+- **Live Viewer / 웹 뷰어 바로 열기:** https://flyora1001.github.io/wh3-general-history/
+
 An interactive campaign history and replay viewer for **Total War: WARHAMMER III** (`Immortal Empires` & `Realm of Chaos`).
 
 **토탈 워: 워해머 3** 캠페인의 이동 경로, 전투 결과, 영토 판도 변화를 브라우저에서 한눈에 돌려보는 리플레이 뷰어입니다.
