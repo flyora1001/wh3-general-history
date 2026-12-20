@@ -1,0 +1,3088 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <title>WH3 General History Replay Viewer</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #121316;
+      color: #e6e8ec;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+      padding: 9px 14px;
+      background: #1b1e24;
+      border-bottom: 1px solid #2d323c;
+    }
+    button, select, label.btn {
+      background: #2a303a;
+      color: #eef1f5;
+      border: 1px solid #3d4554;
+      border-radius: 6px;
+      padding: 5px 9px;
+      font-size: 12.5px;
+      cursor: pointer;
+    }
+    button:hover, label.btn:hover { background: #363e4b; }
+    button.primary { background: #2c5f8a; border-color: #3f7eb3; }
+    button.primary:hover { background: #3672a5; }
+    button.accent { background: #5a4218; border-color: #8f6b29; color: #ffe399; }
+    button.accent:hover { background: #70521e; }
+    button.toggle-on { background: #23493a; border-color: #3a7a5f; color: #c9f2de; }
+    input[type="file"] { display: none; }
+    input[type="range"] { width: 130px; }
+    .alpha-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: #b7c4d6;
+      background: #222730;
+      border: 1px solid #343c4a;
+      border-radius: 6px;
+      padding: 3px 8px;
+    }
+    .alpha-wrap input[type="range"] { width: 64px; }
+    .mask-badge {
+      font-size: 11px;
+      padding: 3px 7px;
+      border-radius: 5px;
+      background: #242a34;
+      border: 1px solid #384152;
+      color: #9fb0c7;
+    }
+    .mask-badge.active {
+      background: #1d3c2e;
+      border-color: #3a7a5f;
+      color: #a9ecc7;
+    }
+    .diff-badge {
+      display: none;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 5px;
+      background: #2f2618;
+      border: 1px solid #7d6130;
+      color: #ffd98a;
+      white-space: nowrap;
+    }
+    .diff-badge.visible { display: inline-flex; align-items: center; gap: 4px; }
+    .status { margin-left: auto; font-size: 12px; color: #9fb0c7; }
+    .workspace {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+    }
+    .faction-sidebar {
+      width: 240px;
+      background: #171a20;
+      border-right: 1px solid #2d323c;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      flex-shrink: 0;
+    }
+    .faction-header {
+      padding: 10px 12px;
+      border-bottom: 1px solid #2d323c;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .faction-header h3 {
+      margin: 0;
+      font-size: 13px;
+      color: #f3c653;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .faction-search {
+      width: 100%;
+      background: #101216;
+      color: #eef1f5;
+      border: 1px solid #343b48;
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 12px;
+    }
+    .faction-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .faction-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: #1d2129;
+      border: 1px solid transparent;
+      cursor: pointer;
+      font-size: 12px;
+      color: #dce3ee;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .faction-row:hover { background: #262c37; border-color: #3f495a; }
+    .faction-row.selected { background: #273447; border-color: #f3c653; }
+    .faction-row.is-player { border-color: rgba(243, 198, 83, 0.45); }
+    .faction-row.is-ally { border-color: rgba(103, 213, 255, 0.35); }
+    .faction-shield-svg { width: 20px; height: 22px; flex-shrink: 0; }
+    .faction-name {
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .faction-count {
+      font-size: 11px;
+      font-weight: 700;
+      color: #a9b8cc;
+      background: #11141a;
+      border: 1px solid #2e3542;
+      border-radius: 10px;
+      padding: 1px 6px;
+      flex-shrink: 0;
+    }
+    .faction-empty {
+      padding: 14px 10px;
+      font-size: 12px;
+      color: #7d8ca3;
+      text-align: center;
+    }
+    .sidebar-tabs {
+      display: flex;
+      gap: 4px;
+    }
+    .sidebar-tab {
+      flex: 1;
+      padding: 4px 6px;
+      font-size: 11.5px;
+      background: #14181f;
+      border: 1px solid #2e3542;
+      color: #a4b3c8;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .sidebar-tab.active {
+      background: #273447;
+      border-color: #f3c653;
+      color: #ffe399;
+      font-weight: 600;
+    }
+    .army-actions {
+      display: flex;
+      gap: 4px;
+    }
+    .army-actions button {
+      flex: 1;
+      padding: 3px 6px;
+      font-size: 11px;
+    }
+    .army-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 7px;
+      border-radius: 6px;
+      background: #1d2129;
+      border: 1px solid transparent;
+      font-size: 11.5px;
+      color: #dce3ee;
+      cursor: pointer;
+    }
+    .army-row:hover { background: #262c37; border-color: #3f495a; }
+    .army-row.hidden-army { opacity: 0.45; }
+    .army-row input[type="checkbox"] {
+      margin: 0;
+      cursor: pointer;
+      accent-color: #f3c653;
+    }
+    .army-swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1px solid rgba(255,255,255,0.45);
+    }
+    .army-meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.25;
+    }
+    .army-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-weight: 600;
+    }
+    .army-sub {
+      font-size: 10.5px;
+      color: #93a3ba;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    main {
+      position: relative;
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      padding: 6px;
+      min-width: 0;
+    }
+    canvas {
+      background: #0d0f12;
+      border: 1px solid #343b48;
+      border-radius: 6px;
+      width: 100%;
+      height: 100%;
+      display: block;
+      user-select: none;
+    }
+    .zoom-controls {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(20, 23, 29, 0.9);
+      border: 1px solid #343b48;
+      border-radius: 8px;
+      padding: 4px 6px;
+      z-index: 20;
+    }
+    .zoom-controls button {
+      padding: 3px 8px;
+      font-size: 12px;
+      min-width: 28px;
+    }
+    .zoom-label {
+      font-size: 12px;
+      color: #cfd9e6;
+      min-width: 44px;
+      text-align: center;
+    }
+    .hover-tooltip {
+      position: fixed;
+      z-index: 500;
+      pointer-events: none;
+      display: none;
+      min-width: 220px;
+      max-width: 310px;
+      background: rgba(18, 21, 27, 0.96);
+      border: 1px solid #bfa15f;
+      border-radius: 8px;
+      padding: 10px 12px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+      font-size: 12px;
+      line-height: 1.5;
+      color: #e8edf4;
+    }
+    .hover-tooltip .tt-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 700;
+      color: #f3d27a;
+      border-bottom: 1px solid #2e3440;
+      padding-bottom: 5px;
+      margin-bottom: 6px;
+    }
+    .hover-tooltip .tt-badge {
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .tt-win { background: #1e5638; color: #c7f2d8; }
+    .tt-loss { background: #742224; color: #ffd4d4; }
+    .tt-warn { background: #7a4a12; color: #ffe3a8; }
+    .tt-neutral { background: #3b4252; color: #dbe4f0; }
+    .hover-tooltip .tt-row { color: #c5d0de; }
+    .hover-tooltip .tt-forces {
+      margin: 6px 0;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid #303744;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .hover-tooltip .tt-force-row {
+      display: flex;
+      flex-direction: column;
+      font-size: 11.5px;
+      line-height: 1.35;
+    }
+    .hover-tooltip .tt-force-name {
+      color: #f0d796;
+      font-weight: 600;
+    }
+    .hover-tooltip .tt-force-nums {
+      color: #d6e2f0;
+    }
+    .editor-forces {
+      background: #12161c;
+      border: 1px solid #2e3542;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: #d5e0ed;
+      white-space: pre-line;
+    }
+    .hover-tooltip .tt-note {
+      margin-top: 6px;
+      padding-top: 5px;
+      border-top: 1px dashed #343c4a;
+      color: #ffe399;
+    }
+    .legend {
+      position: absolute;
+      right: 20px;
+      bottom: 20px;
+      background: rgba(20, 23, 29, 0.92);
+      border: 1px solid #343b48;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 11.5px;
+      line-height: 1.6;
+    }
+    .event-banner {
+      position: absolute;
+      left: 20px;
+      bottom: 20px;
+      background: rgba(20, 23, 29, 0.92);
+      border: 1px solid #343b48;
+      border-radius: 6px;
+      padding: 8px 12px;
+      font-size: 12px;
+      color: #cbd5e1;
+      max-width: 440px;
+      line-height: 1.5;
+      white-space: pre-line;
+    }
+    .welcome-card {
+      position: absolute;
+      width: min(560px, calc(100% - 40px));
+      background: rgba(24, 28, 36, 0.96);
+      border: 1px solid #3c4657;
+      border-radius: 12px;
+      padding: 24px 26px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      z-index: 30;
+    }
+    .welcome-card.hidden { display: none; }
+    .welcome-card h2 { margin: 0; font-size: 18px; color: #f4d37a; }
+    .welcome-card p { margin: 0; font-size: 13px; color: #c2ccd9; line-height: 1.55; }
+    .welcome-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+    .path-box {
+      background: #101318;
+      border: 1px solid #2e3644;
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .path-label { font-size: 11px; color: #8fa2bc; }
+    .path-row { display: flex; gap: 8px; align-items: center; }
+    .path-code {
+      flex: 1;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 12px;
+      color: #dbe6f5;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+    .drop-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 32, 48, 0.82);
+      border: 3px dashed #4ea8de;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      font-weight: 600;
+      color: #e9f4ff;
+      z-index: 999;
+      pointer-events: none;
+    }
+    .drop-overlay.visible { display: flex; }
+    aside {
+      width: 310px;
+      background: #171a20;
+      border-left: 1px solid #2d323c;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .editor-box {
+      padding: 12px;
+      border-bottom: 1px solid #2d323c;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .editor-box h3 { margin: 0; font-size: 13px; color: #f3c653; }
+    .editor-meta { font-size: 12px; color: #9fb0c7; line-height: 1.4; }
+    .editor-box select, .editor-box textarea {
+      width: 100%;
+      background: #101216;
+      color: #eef1f5;
+      border: 1px solid #343b48;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 12px;
+      font-family: inherit;
+    }
+    .editor-box textarea { min-height: 68px; resize: vertical; }
+    .event-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .event-item {
+      padding: 7px 9px;
+      border-radius: 6px;
+      background: #1e222a;
+      border: 1px solid transparent;
+      font-size: 12px;
+      cursor: pointer;
+      line-height: 1.4;
+    }
+    .event-item:hover { background: #262c36; }
+    .event-item.active { border-color: #4ea8de; background: #223042; }
+    .tag-pill {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: #4a3b14;
+      color: #ffd166;
+      font-size: 11px;
+      font-weight: 600;
+      margin-right: 4px;
+    }
+    .note-preview {
+      color: #a8b5c7;
+      font-size: 11px;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  </style>
+</head>
+<body>
+  <div class="drop-overlay" id="dropOverlay"></div>
+  <div class="hover-tooltip" id="hoverTooltip"></div>
+
+  <header>
+    <label class="btn"><span id="lblLoadJson"></span><input type="file" id="jsonInput" accept=".json" /></label>
+    <label class="btn"><span id="lblLoadMap"></span><input type="file" id="mapInput" accept="image/*,.bmp" /></label>
+    <label class="btn"><span id="lblLoadMask"></span><input type="file" id="maskInput" accept="image/*,.bmp" /></label>
+    <label class="btn" title="RPFM ui/flags folder"><span id="lblLoadFlags"></span><input type="file" id="flagsInput" webkitdirectory directory multiple /></label>
+    <button id="sampleBtn" class="accent"></button>
+    <button id="saveJsonBtn" class="primary"></button>
+    <button id="playBtn"></button>
+    <button id="resetBtn"></button>
+    <button id="allBtn"></button>
+    <button id="territoryBtn" class="toggle-on"></button>
+    <button id="shieldBtn" class="toggle-on"></button>
+    <button id="fadeBtn" class="toggle-on"></button>
+    <span class="alpha-wrap">
+      <span id="alphaLabel"></span>
+      <input type="range" id="territoryAlpha" min="0" max="80" value="42" />
+    </span>
+    <span class="mask-badge" id="maskBadge"></span>
+    <select id="filterSelect">
+      <option value="all" id="optFilterAll"></option>
+      <option value="mine" id="optFilterMine"></option>
+      <option value="allies" id="optFilterAllies"></option>
+      <option value="tagged" id="optFilterTagged"></option>
+    </select>
+    <select id="speedSelect">
+      <option value="1">1x</option>
+      <option value="2">2x</option>
+      <option value="4">4x</option>
+      <option value="8">8x</option>
+    </select>
+    <select id="langSelect">
+      <option value="ko">한국어</option>
+      <option value="en">English</option>
+    </select>
+    <input type="range" id="scrubber" min="0" max="0" value="0" />
+    <span class="diff-badge" id="difficultyBadge"></span>
+    <span class="status" id="statusText"></span>
+  </header>
+
+  <div class="workspace">
+    <aside class="faction-sidebar">
+      <div class="faction-header">
+        <div class="sidebar-tabs">
+          <button id="tabFactions" class="sidebar-tab active" type="button"></button>
+          <button id="tabArmies" class="sidebar-tab" type="button"></button>
+        </div>
+        <h3 id="factionPanelTitle"></h3>
+        <div class="army-actions" id="armyActions" style="display:none;">
+          <button id="armiesAllOnBtn" type="button"></button>
+          <button id="armiesAllOffBtn" type="button"></button>
+        </div>
+        <input type="text" id="factionSearch" class="faction-search" />
+      </div>
+      <div class="faction-list" id="factionList"></div>
+      <div class="faction-list" id="armyList" style="display:none;"></div>
+    </aside>
+
+    <main id="mapStage">
+      <canvas id="canvas" width="1280" height="820"></canvas>
+
+      <div class="zoom-controls">
+        <button id="zoomOutBtn" title="Zoom Out">-</button>
+        <span class="zoom-label" id="zoomLabel">100%</span>
+        <button id="zoomInBtn" title="Zoom In">+</button>
+        <button id="zoomResetBtn" title="Reset View">1:1</button>
+      </div>
+
+      <div class="welcome-card" id="welcomeCard">
+        <h2 id="welcomeTitle"></h2>
+        <p id="welcomeDesc"></p>
+        <div class="welcome-actions">
+          <label class="btn primary"><span id="welcomeLoadBtn"></span><input type="file" id="welcomeJsonInput" accept=".json" /></label>
+          <button id="welcomeSampleBtn" class="accent"></button>
+        </div>
+        <div class="path-box">
+          <div class="path-label" id="pathGuideLabel"></div>
+          <div class="path-row">
+            <div class="path-code" id="steamPathCode">C:\Program Files (x86)\Steam\steamapps\common\Total War WARHAMMER III\gh_history_export.json</div>
+            <button id="copyPathBtn"></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="event-banner" id="eventBanner"></div>
+      <div class="legend" id="legendBox"></div>
+    </main>
+
+    <aside>
+      <div class="editor-box">
+        <h3 id="editorTitle"></h3>
+        <div class="editor-meta" id="editorMeta"></div>
+        <div class="editor-forces" id="editorForces" style="display:none;"></div>
+        <select id="tagSelect" disabled>
+          <option value="" id="optTagNone"></option>
+          <option value="IMPORTANT" id="optTagImportant"></option>
+          <option value="DECISIVE" id="optTagDecisive"></option>
+          <option value="CRISIS" id="optTagCrisis"></option>
+          <option value="COUNTER" id="optTagCounter"></option>
+          <option value="EXPANSION" id="optTagExpansion"></option>
+        </select>
+        <textarea id="noteInput" disabled></textarea>
+      </div>
+      <div class="event-list" id="eventList"></div>
+    </aside>
+  </div>
+
+  <script src="ie_regions_mask_embedded.js"></script>
+  <script src="roc_regions_mask_embedded.js"></script>
+  <script>
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const hoverTooltip = document.getElementById("hoverTooltip");
+
+    let data = null;
+    let loadedFileName = "gh_history_export.json";
+    let mapImg = null;
+    let userUploadedMap = false;
+
+    // Region 마스크 상태 (100% 정확한 얇은 선 Region 단위 채색용)
+    let maskImg = null;
+    let userUploadedMask = false;
+    let maskPixels = null;
+    let maskW = 0;
+    let maskH = 0;
+    let rgbToRegion = new Map();
+
+    let showTerritory = true;
+    let showShields = true;
+    let showFade = true;
+    let territoryOpacity = 0.42;
+    let sidebarTab = "factions";
+    const armyColorMap = new Map();
+    const hiddenArmySet = new Set();
+    let armyLegendKey = "";
+    const ARMY_PALETTE = [
+      "#38bdf8", "#facc15", "#34d399", "#fb7185", "#a78bfa",
+      "#fb923c", "#2dd4bf", "#f472b6", "#a3e635", "#60a5fa",
+      "#f87171", "#c084fc", "#4ade80", "#fbbf24"
+    ];
+    let events = [];
+    const eventRawIndexMap = new WeakMap();
+    let allySet = new Set();
+    let bounds = { minX: 0, maxX: 1430, minY: 0, maxY: 1100 };
+
+    let playing = false;
+    let cursor = 0;
+    let animProgress = 0;
+    let lastTime = 0;
+    let dragCounter = 0;
+
+    // 줌 & 팬 뷰포트 상태
+    const view = { zoom: 1, offsetX: 0, offsetY: 0 };
+    const MIN_ZOOM = 1;
+    const MAX_ZOOM = 8;
+    let isPanning = false;
+    let panMoved = false;
+    let panStartX = 0;
+    let panStartY = 0;
+    let panOriginX = 0;
+    let panOriginY = 0;
+
+    // 영토 렌더링 오프스크린 버퍼 (마스크 모드 / 보로노이 모드 공용)
+    const territoryBuffer = document.createElement("canvas");
+    territoryBuffer.width = 400;
+    territoryBuffer.height = 256;
+    const territoryCtx = territoryBuffer.getContext("2d");
+    let territoryCacheKey = "";
+    let maskTainted = false;
+
+    // 현재 턴 기준 영토 스냅샷, 선택/호버 세력, 방패 아이콘 캐시
+    let currentRegions = {};
+    let currentFactionStats = new Map();
+    let factionLegendKey = "";
+    let selectedFaction = null;
+    let hoveredTerritory = null;
+    const factionIconCache = new Map();
+    const uploadedFlagUrls = new Map();
+
+    let hitTargets = [];
+    let hoveredTarget = null;
+
+    const savedLang = localStorage.getItem("gh_viewer_lang");
+    let lang = (savedLang === "ko" || savedLang === "en")
+      ? savedLang
+      : (navigator.language && navigator.language.toLowerCase().startsWith("ko") ? "ko" : "en");
+
+    const I18N = {
+      ko: {
+        loadJson: "JSON 불러오기",
+        loadMap: "지도 이미지",
+        loadMask: "Region 마스크",
+        loadFlags: "세력 문장 폴더",
+        sampleBtn: "샘플 체험",
+        saveJson: "JSON 저장",
+        play: "재생",
+        pause: "일시정지",
+        reset: "초기화",
+        showAll: "전체 보기",
+        territoryOn: "영토: ON",
+        territoryOff: "영토: OFF",
+        shieldsOn: "방패: ON",
+        shieldsOff: "방패: OFF",
+        fadeOn: "페이드: ON",
+        fadeOff: "페이드: OFF",
+        tabFactions: "세력",
+        tabArmies: "군주 필터",
+        armyPanelTitle: (shown, total) => `군주 표시 (${shown}/${total})`,
+        armiesAllOn: "전체 켜기",
+        armiesAllOff: "전체 끄기",
+        armyEmpty: "표시할 군주 데이터가 없습니다.",
+        armySearchPlaceholder: "군주/세력 검색...",
+        styleSolid: "내 세력",
+        styleAlly: "동맹",
+        styleEnemy: "적/기타",
+        alphaLabel: "투명도",
+        factionPanelTitle: (n) => `세력 범례 (${n})`,
+        factionSearchPlaceholder: "세력 검색...",
+        factionEmpty: "JSON을 불러오면 세력 목록이 표시됩니다.",
+        ttTerritory: "영토 소유 세력",
+        ttRegionsCount: (n) => `${n}개 지역`,
+        badgePlayer: "플레이어",
+        badgeAlly: "동맹",
+        maskActive: (n) => `정밀 마스크 (${n}지역)`,
+        maskFallback: "근사 영토 모드",
+        maskTainted: "로컬 보안: 마스크 파일을 드래그/선택하세요",
+        filterAll: "필터: 전체",
+        filterMine: "필터: 내 세력",
+        filterAllies: "필터: 내 세력 + 동맹",
+        filterTagged: "필터: 태그 (★)",
+        statusInit: "JSON 파일을 불러오세요.",
+        bannerIdle: "대기 중 (gh_history_export.json 파일을 드래그 앤 드롭하세요)",
+        bannerReady: (n) => `준비 완료 (총 ${n}건, 휠로 확대 · 드래그로 지도 이동)`,
+        statusFmt: (camp, turn, cur, total) => `${camp} | ${turn}턴 | 이벤트 ${cur}/${total}`,
+        notePrefix: "메모",
+        turnPrefix: (t) => `${t}턴`,
+        turnShort: (t) => `T${t}`,
+        editorTitle: "★ 이벤트 태그 & 메모",
+        editorNoData: "JSON 파일을 불러오세요.",
+        editorSelectHint: "지도 마커나 우측 목록을 클릭하면 태그·메모를 편집할 수 있습니다.",
+        notePlaceholder: "여기에 자유롭게 메모를 남겨보세요 (한글/영문 모두 지원)...",
+        welcomeTitle: "워해머 3 장군 연대기 리플레이 뷰어",
+        welcomeDesc: "캠페인에서 게임을 저장할 때마다(수동 저장 · 빠른 저장 Ctrl+S · 턴 종료 자동 저장) 워해머 3 설치 폴더에 누적 파일(gh_history_연월일_시분초_세력명_T턴.json)과 최신본(gh_history_export.json)이 자동 저장됩니다. 원하는 JSON 파일을 이 화면에 드래그 앤 드롭하세요.",
+        welcomeLoadBtn: "JSON 파일 선택",
+        welcomeSampleBtn: "샘플 리플레이 체험하기",
+        pathGuideLabel: "JSON 자동 저장 위치 (최신본 gh_history_export.json + 연월일_시분초_세력_T턴 누적 저장)",
+        copyPath: "경로 복사",
+        copiedPath: "복사됨!",
+        dropHint: "JSON, 지도 이미지 또는 Region 마스크(*_mask.bmp / .png)를 놓으세요",
+        jsonError: "올바른 JSON 파일이 아닙니다.",
+        tagNone: "태그 없음",
+        battleTypes: { SIEGE: "공성전", AMBUSH: "기습 야전", FIELD: "야전" },
+        results: { VICTORY: "승리", DEFEAT: "패배" },
+        eventLabels: {
+          REGION_OCCUPY: "정착지 점령",
+          REGION_RAZE: "정착지 파괴 (폐허)",
+          SACK: "정착지 약탈",
+          WAR_START: "전쟁 선포",
+          SPAWN: "군주 출정",
+          MOVE: "이동"
+        },
+        ttFaction: "세력",
+        ttRegion: "지역",
+        ttPrev: "이전/피해 세력",
+        ttPos: "좌표",
+        ttTag: "태그",
+        tags: {
+          IMPORTANT: "★ 중요",
+          DECISIVE: "결전",
+          CRISIS: "위기",
+          COUNTER: "반격",
+          EXPANSION: "확장"
+        },
+        campaigns: {
+          main_warhammer: "불멸의 제국들",
+          wh3_main_chaos: "혼돈의 영역",
+          wh3_main_prologue: "잃어버린 신"
+        },
+        legendHtml: `
+          <div><strong>전투</strong>: 성채(공성) · 교차 검(야전) · 단검+번개(기습)</div>
+          <div><span style="color:#2b8a5b;">●</span> 승리(금테) &nbsp; <span style="color:#b83333;">●</span> 패배 &nbsp; <span style="color:#9e784c;">●</span> AI</div>
+          <div><strong>점령 결과</strong>: 깃발(점령) · <span style="color:#d4d4d4;">✕</span>(파괴/폐허) · <span style="color:#ff9f38;">▲</span>(약탈)</div>
+          <div><strong>조작</strong>: 휠 확대/축소 · 드래그 이동 · 마커 호버/클릭</div>
+        `
+      },
+      en: {
+        loadJson: "Load JSON",
+        loadMap: "Load Map",
+        loadMask: "Region Mask",
+        loadFlags: "Flags Folder",
+        sampleBtn: "Sample Demo",
+        saveJson: "Save JSON",
+        play: "Play",
+        pause: "Pause",
+        reset: "Reset",
+        showAll: "Show All",
+        territoryOn: "Territory: ON",
+        territoryOff: "Territory: OFF",
+        shieldsOn: "Shields: ON",
+        shieldsOff: "Shields: OFF",
+        fadeOn: "Fade: ON",
+        fadeOff: "Fade: OFF",
+        tabFactions: "Factions",
+        tabArmies: "Armies",
+        armyPanelTitle: (shown, total) => `Armies (${shown}/${total})`,
+        armiesAllOn: "All On",
+        armiesAllOff: "All Off",
+        armyEmpty: "No army data to display.",
+        armySearchPlaceholder: "Search army/faction...",
+        styleSolid: "Mine",
+        styleAlly: "Ally",
+        styleEnemy: "Enemy/Other",
+        alphaLabel: "Opacity",
+        factionPanelTitle: (n) => `Factions (${n})`,
+        factionSearchPlaceholder: "Search factions...",
+        factionEmpty: "Load a JSON file to list factions.",
+        ttTerritory: "Territory Owner",
+        ttRegionsCount: (n) => `${n} regions`,
+        badgePlayer: "Player",
+        badgeAlly: "Ally",
+        maskActive: (n) => `Exact Mask (${n} regions)`,
+        maskFallback: "Approx Territory",
+        maskTainted: "Local security: drag or pick mask file",
+        filterAll: "Filter: All",
+        filterMine: "Filter: Mine",
+        filterAllies: "Filter: Mine + Allies",
+        filterTagged: "Filter: Tagged (★)",
+        statusInit: "Load a JSON file to begin.",
+        bannerIdle: "Idle (Drag & drop gh_history_export.json onto this page)",
+        bannerReady: (n) => `Ready (${n} events — wheel to zoom, drag to pan)`,
+        statusFmt: (camp, turn, cur, total) => `${camp} | Turn ${turn} | Events ${cur}/${total}`,
+        notePrefix: "Note",
+        turnPrefix: (t) => `Turn ${t}`,
+        turnShort: (t) => `T${t}`,
+        editorTitle: "★ Event Tag & Note",
+        editorNoData: "Load a JSON file first.",
+        editorSelectHint: "Click any map marker or list item to edit tags and notes.",
+        notePlaceholder: "Write your note here (English / Korean supported)...",
+        welcomeTitle: "WH3 General History Replay Viewer",
+        welcomeDesc: "Whenever you save the campaign (manual save, quick save Ctrl+S, or end-of-turn autosave), an archived JSON (gh_history_YYYYMMDD_HHMMSS_faction_Tturn.json) and a latest copy (gh_history_export.json) are automatically saved in your WH3 installation folder. Drag & drop any JSON file onto this window.",
+        welcomeLoadBtn: "Choose JSON File",
+        welcomeSampleBtn: "Try Sample Replay",
+        pathGuideLabel: "JSON auto-export location (latest gh_history_export.json + timestamped archive per save)",
+        copyPath: "Copy Path",
+        copiedPath: "Copied!",
+        dropHint: "Drop JSON, map image, or Region Mask (*_mask.bmp / .png)",
+        jsonError: "Invalid JSON file.",
+        tagNone: "No Tag",
+        battleTypes: { SIEGE: "Siege Battle", AMBUSH: "Ambush Battle", FIELD: "Field Battle" },
+        results: { VICTORY: "Victory", DEFEAT: "Defeat" },
+        eventLabels: {
+          REGION_OCCUPY: "Settlement Occupied",
+          REGION_RAZE: "Settlement Razed",
+          SACK: "Settlement Sacked",
+          WAR_START: "War Declared",
+          SPAWN: "Army Raised",
+          MOVE: "Move"
+        },
+        ttFaction: "Faction",
+        ttRegion: "Region",
+        ttPrev: "Previous / Target",
+        ttPos: "Pos",
+        ttTag: "Tag",
+        tags: {
+          IMPORTANT: "★ Key",
+          DECISIVE: "Decisive",
+          CRISIS: "Crisis",
+          COUNTER: "Counter",
+          EXPANSION: "Expand"
+        },
+        campaigns: {
+          main_warhammer: "Immortal Empires",
+          wh3_main_chaos: "Realm of Chaos",
+          wh3_main_prologue: "The Lost God"
+        },
+        legendHtml: `
+          <div><strong>Battle</strong>: Keep(Siege) · Swords(Field) · Dagger+Bolt(Ambush)</div>
+          <div><span style="color:#2b8a5b;">●</span> Victory(Gold) &nbsp; <span style="color:#b83333;">●</span> Defeat &nbsp; <span style="color:#9e784c;">●</span> AI</div>
+          <div><strong>Outcome</strong>: Flag(Occupy) · <span style="color:#d4d4d4;">✕</span>(Raze) · <span style="color:#ff9f38;">▲</span>(Sack)</div>
+          <div><strong>Controls</strong>: Wheel zoom · Drag pan · Hover/click markers</div>
+        `
+      }
+    };
+
+    const factionColors = new Map();
+    const paletteRgb = [
+      [45, 118, 178],
+      [188, 92, 46],
+      [176, 138, 36],
+      [44, 132, 124],
+      [126, 78, 168],
+      [196, 108, 32],
+      [78, 134, 58],
+      [172, 58, 70],
+      [96, 114, 146],
+      [164, 88, 134]
+    ];
+
+    function t() { return I18N[lang] || I18N.en; }
+    function formatTag(tag) { return tag ? (t().tags[tag] || tag) : ""; }
+
+    function rgbForFaction(name) {
+      if (!name || name === "abandoned") return null;
+      if (data?.player_faction && name === data.player_faction) {
+        return [28, 124, 178];
+      }
+      if (!factionColors.has(name)) {
+        factionColors.set(name, paletteRgb[factionColors.size % paletteRgb.length]);
+      }
+      return factionColors.get(name);
+    }
+
+    function colorForFaction(name) {
+      const rgb = rgbForFaction(name);
+      return rgb ? `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})` : "#7a7d85";
+    }
+
+    function getMapFilePrefix(campaignName) {
+      const mapPrefix = {
+        main_warhammer: "ie",
+        wh3_main_chaos: "roc",
+        wh3_main_prologue: "prologue"
+      };
+      return mapPrefix[campaignName] || campaignName || "ie";
+    }
+
+    function autoLoadCampaignAssets(campaignName) {
+      const prefix = getMapFilePrefix(campaignName);
+
+      if (!userUploadedMap) {
+        const mapCandidates = [`maps/${prefix}_map.png`, `../ui/gh_history/${prefix}_map.png`];
+        let i = 0;
+        const nextMap = () => {
+          if (i >= mapCandidates.length) return;
+          const img = new Image();
+          img.onload = () => { mapImg = img; render(); };
+          img.onerror = () => { i++; nextMap(); };
+          img.src = mapCandidates[i];
+        };
+        nextMap();
+      }
+
+      if (!userUploadedMask) {
+        const embeddedMask = window.GH_EMBEDDED_MASKS && window.GH_EMBEDDED_MASKS[prefix];
+        if (embeddedMask) {
+          const img = new Image();
+          img.onload = () => { applyMaskImage(img); };
+          img.src = embeddedMask;
+          return;
+        }
+        const maskCandidates = [
+          `maps/${prefix}_regions_mask.png`,
+          `maps/${prefix}_regions_mask.bmp`,
+          `../ui/gh_history/${prefix}_regions_mask.png`,
+          `../ui/gh_history/${prefix}_regions_mask.bmp`
+        ];
+        let j = 0;
+        const nextMask = () => {
+          if (j >= maskCandidates.length) {
+            maskImg = null;
+            maskPixels = null;
+            maskTainted = false;
+            rgbToRegion.clear();
+            updateMaskBadge();
+            return;
+          }
+          const img = new Image();
+          img.onload = () => { applyMaskImage(img); };
+          img.onerror = () => { j++; nextMask(); };
+          img.src = maskCandidates[j];
+        };
+        nextMask();
+      }
+    }
+
+    function applyMaskImage(img) {
+      maskImg = img;
+      maskTainted = false;
+      // 대용량 BMP/PNG 마스크를 보간 없이(Nearest) 1400px 너비로 정규화해 확대 시 선명도와 속도 모두 확보
+      const maxW = 1400;
+      const scale = img.naturalWidth > maxW ? (maxW / img.naturalWidth) : 1;
+      maskW = Math.max(1, Math.round(img.naturalWidth * scale));
+      maskH = Math.max(1, Math.round(img.naturalHeight * scale));
+
+      const tmp = document.createElement("canvas");
+      tmp.width = maskW;
+      tmp.height = maskH;
+      const tctx = tmp.getContext("2d", { willReadFrequently: true });
+      tctx.imageSmoothingEnabled = false;
+      tctx.drawImage(img, 0, 0, maskW, maskH);
+      try {
+        maskPixels = tctx.getImageData(0, 0, maskW, maskH).data;
+      } catch (err) {
+        // file:// 프로토콜로 열었을 때 브라우저 로컬 보안 정책으로 픽셀 읽기가 차단된 경우
+        maskPixels = null;
+        maskTainted = true;
+        rgbToRegion.clear();
+        territoryCacheKey = "";
+        updateMaskBadge();
+        render();
+        return;
+      }
+
+      buildRgbRegionMapping();
+      territoryCacheKey = "";
+      updateMaskBadge();
+      render();
+    }
+
+    // 마스크의 육지/바다 경계와 정착지 좌표를 대조해 맵 논리 좌표 경계(bounds)를 자동 보정
+    function autoCalibrateBoundsFromMask(entries) {
+      if (!maskPixels || entries.length < 10) return;
+
+      let dMinX = Infinity, dMaxX = -Infinity, dMinY = Infinity, dMaxY = -Infinity;
+      for (const [, reg] of entries) {
+        if (reg.x < dMinX) dMinX = reg.x;
+        if (reg.x > dMaxX) dMaxX = reg.x;
+        if (reg.y < dMinY) dMinY = reg.y;
+        if (reg.y > dMaxY) dMaxY = reg.y;
+      }
+
+      const evalBounds = (minX, maxX, minY, maxY) => {
+        const spanX = Math.max(1, maxX - minX);
+        const spanY = Math.max(1, maxY - minY);
+        const seen = new Set();
+        let score = 0;
+        for (let i = 0; i < entries.length; i++) {
+          const reg = entries[i][1];
+          const nx = (reg.x - minX) / spanX;
+          const ny = 1 - (reg.y - minY) / spanY;
+          if (nx < 0 || nx > 1 || ny < 0 || ny > 1) { score -= 12; continue; }
+          const px = Math.round(nx * (maskW - 1));
+          const py = Math.round(ny * (maskH - 1));
+          const idx = (py * maskW + px) * 4;
+          const r = maskPixels[idx], g = maskPixels[idx + 1], b = maskPixels[idx + 2], a = maskPixels[idx + 3];
+          if (a < 128 || (r < 8 && g < 8 && b < 8)) {
+            score -= 8;
+          } else {
+            const key = (r << 16) | (g << 8) | b;
+            if (!seen.has(key)) {
+              seen.add(key);
+              score += 12;
+            } else {
+              score -= 5;
+            }
+          }
+        }
+        return score;
+      };
+
+      let best = { minX: bounds.minX, maxX: bounds.maxX, minY: bounds.minY, maxY: bounds.maxY };
+      let bestScore = evalBounds(best.minX, best.maxX, best.minY, best.maxY);
+
+      // 0단계: 워해머 3 공식 룩업 마스크 원본 해상도의 1/2 그리드(예: 2880x1941 -> 1440x970.5) 우선 검증
+      if (maskImg && maskImg.naturalWidth > 0 && maskImg.naturalHeight > 0) {
+        const halfW = maskImg.naturalWidth / 2;
+        const halfH = maskImg.naturalHeight / 2;
+        if (halfW >= dMaxX * 0.98 && halfH >= dMaxY * 0.98) {
+          const exactScore = evalBounds(0, halfW, 0, halfH);
+          if (exactScore >= bestScore) {
+            bestScore = exactScore;
+            best = { minX: 0, maxX: halfW, minY: 0, maxY: halfH };
+          }
+        }
+      }
+
+      // 1단계(거친 탐색): 논리 좌표 원점 (0, 0) 기준으로 동쪽 바다·북쪽 황무지 여백 탐색
+      const xStart = dMaxX;
+      const xEnd = dMaxX * 1.18;
+      const yStart = dMaxY;
+      const yEnd = dMaxY * 1.18;
+      const xStep1 = (xEnd - xStart) / 18;
+      const yStep1 = (yEnd - yStart) / 18;
+
+      for (let ix = 0; ix <= 18; ix++) {
+        const candMaxX = xStart + ix * xStep1;
+        for (let iy = 0; iy <= 18; iy++) {
+          const candMaxY = yStart + iy * yStep1;
+          const sc = evalBounds(0, candMaxX, 0, candMaxY);
+          if (sc > bestScore) {
+            bestScore = sc;
+            best = { minX: 0, maxX: candMaxX, minY: 0, maxY: candMaxY };
+          }
+        }
+      }
+
+      // 2단계(정밀 탐색): 최적 maxX/maxY 주변 미세 조정 + minX/minY 오프셋 확인
+      const baseMaxX = best.maxX;
+      const baseMaxY = best.maxY;
+      for (let dx = -xStep1; dx <= xStep1; dx += Math.max(2, xStep1 / 4)) {
+        for (let dy = -yStep1; dy <= yStep1; dy += Math.max(2, yStep1 / 4)) {
+          const sc = evalBounds(best.minX, baseMaxX + dx, best.minY, baseMaxY + dy);
+          if (sc > bestScore) {
+            bestScore = sc;
+            best = { minX: best.minX, maxX: baseMaxX + dx, minY: best.minY, maxY: baseMaxY + dy };
+          }
+        }
+      }
+
+      const finMaxX = best.maxX;
+      const finMaxY = best.maxY;
+      for (let ox = -16; ox <= 16; ox += 4) {
+        for (let oy = -16; oy <= 16; oy += 4) {
+          const sc = evalBounds(ox, finMaxX, oy, finMaxY);
+          if (sc > bestScore) {
+            bestScore = sc;
+            best = { minX: ox, maxX: finMaxX, minY: oy, maxY: finMaxY };
+          }
+        }
+      }
+
+      bounds = best;
+    }
+
+    // initial_regions의 각 정착지 좌표로 마스크 RGB -> regionKey 자동 매핑
+    function buildRgbRegionMapping() {
+      rgbToRegion.clear();
+      if (!maskPixels || !data?.state?.initial_regions) return;
+
+      const entries = Object.entries(data.state.initial_regions).filter(
+        ([, reg]) => reg && typeof reg.x === "number" && typeof reg.y === "number"
+      );
+      // 모든 캠페인에서 실제 정착지 좌표와 마스크 폴리곤을 대조해 정확한 bounds 자동 산출
+      autoCalibrateBoundsFromMask(entries);
+
+      const spanX = Math.max(1, bounds.maxX - bounds.minX);
+      const spanY = Math.max(1, bounds.maxY - bounds.minY);
+
+      function sampleKey(px, py) {
+        if (px < 0 || px >= maskW || py < 0 || py >= maskH) return null;
+        const idx = (py * maskW + px) * 4;
+        const r = maskPixels[idx];
+        const g = maskPixels[idx + 1];
+        const b = maskPixels[idx + 2];
+        const a = maskPixels[idx + 3];
+        if (a < 128) return null;
+        if (r < 8 && g < 8 && b < 8) return null; // 바다/경계 검정 제외
+        return (r << 16) | (g << 8) | b;
+      }
+
+      // 1패스: 정착지 중심 픽셀에서 바로 일치하는 고유 RGB 우선 배정
+      const unmapped = [];
+      for (const [rKey, reg] of entries) {
+        const nx = (reg.x - bounds.minX) / spanX;
+        const ny = 1 - (reg.y - bounds.minY) / spanY;
+        const cx = Math.round(nx * (maskW - 1));
+        const cy = Math.round(ny * (maskH - 1));
+        const directKey = sampleKey(cx, cy);
+        if (directKey !== null && !rgbToRegion.has(directKey)) {
+          rgbToRegion.set(directKey, rKey);
+        } else {
+          unmapped.push({ rKey, cx, cy });
+        }
+      }
+
+      // 2패스: 경계선/해안에 걸린 나머지 정착지는 반경 8px 내에서 아직 미배정된 RGB 탐색
+      for (const item of unmapped) {
+        let foundKey = null;
+        outer:
+        for (let rad = 1; rad <= 8; rad++) {
+          for (let dy = -rad; dy <= rad; dy++) {
+            for (let dx = -rad; dx <= rad; dx++) {
+              const cand = sampleKey(item.cx + dx, item.cy + dy);
+              if (cand !== null && !rgbToRegion.has(cand)) {
+                foundKey = cand;
+                break outer;
+              }
+            }
+          }
+        }
+        if (foundKey !== null) {
+          rgbToRegion.set(foundKey, item.rKey);
+        }
+      }
+    }
+
+    function updateMaskBadge() {
+      const badge = document.getElementById("maskBadge");
+      const d = t();
+      if (maskPixels && rgbToRegion.size > 0) {
+        badge.textContent = d.maskActive(rgbToRegion.size);
+        badge.classList.add("active");
+      } else if (maskTainted) {
+        badge.textContent = d.maskTainted;
+        badge.classList.remove("active");
+      } else {
+        badge.textContent = d.maskFallback;
+        badge.classList.remove("active");
+      }
+    }
+
+    // 줌 & 팬 좌표 변환
+    function clampView() {
+      const maxX = 0;
+      const minX = canvas.width - canvas.width * view.zoom;
+      const maxY = 0;
+      const minY = canvas.height - canvas.height * view.zoom;
+      view.offsetX = Math.min(maxX, Math.max(minX, view.offsetX));
+      view.offsetY = Math.min(maxY, Math.max(minY, view.offsetY));
+      document.getElementById("zoomLabel").textContent = `${Math.round(view.zoom * 100)}%`;
+    }
+
+    function resetView() {
+      view.zoom = 1;
+      view.offsetX = 0;
+      view.offsetY = 0;
+      clampView();
+      render();
+    }
+
+    function zoomAt(screenX, screenY, factor) {
+      const prevZoom = view.zoom;
+      const nextZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, prevZoom * factor));
+      if (Math.abs(nextZoom - prevZoom) < 0.001) return;
+
+      const worldX = (screenX - view.offsetX) / prevZoom;
+      const worldY = (screenY - view.offsetY) / prevZoom;
+      view.zoom = nextZoom;
+      view.offsetX = screenX - worldX * nextZoom;
+      view.offsetY = screenY - worldY * nextZoom;
+      clampView();
+      render();
+    }
+
+    function worldToScreen(wx, wy) {
+      return {
+        sx: wx * view.zoom + view.offsetX,
+        sy: wy * view.zoom + view.offsetY
+      };
+    }
+
+    function computeBounds(regions) {
+      // 공식 캠페인 1:1 고정 매핑 (불멸의 제국들: 1440x970.5, 카오스의 영역: 1108x834)
+      const camp = data?.campaign_name || "";
+      if (camp === "main_warhammer") {
+        return { minX: 0, maxX: 1440, minY: 0, maxY: 970.5 };
+      }
+      if (camp === "wh3_main_chaos") {
+        return { minX: 0, maxX: 1108, minY: 0, maxY: 834 };
+      }
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const r of Object.values(regions || {})) {
+        if (typeof r.x === "number" && typeof r.y === "number") {
+          minX = Math.min(minX, r.x); maxX = Math.max(maxX, r.x);
+          minY = Math.min(minY, r.y); maxY = Math.max(maxY, r.y);
+        }
+      }
+      if (!isFinite(minX)) return { minX: 0, maxX: 1440, minY: 0, maxY: 970.5 };
+      return { minX: 0, maxX: maxX + 40, minY: 0, maxY: maxY + 25 };
+    }
+
+    function getMapRect() {
+      const pad = 8;
+      const availW = Math.max(100, canvas.width - pad * 2);
+      const availH = Math.max(100, canvas.height - pad * 2);
+      const aspect = (mapImg && mapImg.naturalWidth && mapImg.naturalHeight)
+        ? (mapImg.naturalWidth / mapImg.naturalHeight)
+        : (5760 / 4480);
+      let w = availW;
+      let h = w / aspect;
+      if (h > availH) {
+        h = availH;
+        w = h * aspect;
+      }
+      return {
+        x: (canvas.width - w) / 2,
+        y: (canvas.height - h) / 2,
+        w,
+        h
+      };
+    }
+
+    function resizeCanvas() {
+      const stage = document.getElementById("mapStage");
+      if (!stage) return;
+      const w = Math.max(640, Math.floor(stage.clientWidth - 12));
+      const h = Math.max(420, Math.floor(stage.clientHeight - 12));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+        clampView();
+        render();
+      }
+    }
+
+    function toWorld(x, y) {
+      const mr = getMapRect();
+      const nx = (x - bounds.minX) / Math.max(1, bounds.maxX - bounds.minX);
+      const ny = 1 - (y - bounds.minY) / Math.max(1, bounds.maxY - bounds.minY);
+      return { wx: mr.x + nx * mr.w, wy: mr.y + ny * mr.h };
+    }
+
+    const KO_FACTION_NAMES = {"wh2_dlc09_tmb_rakaph_dynasty":"라카프 왕조","wh2_main_skv_skaven":"모르스 클랜","wh2_main_skv_grey_seer_clan":"잿빛 예언자 클랜","wh3_main_tze_tzeentch_qb2":"젠취","wh_main_teb_border_princes":"국경공령","wh2_main_skv_clan_septik":"셉틱 클랜","wh2_main_hef_eataine":"에아테인","wh_dlc03_bst_redhorn_brayherd":"붉은 뿔 부족 포효의 무리","wh2_main_grn_blue_vipers_mp":"푸른 독사","wh_main_chs_chaos_rebels":"카오스 반란군 봉기","wh_dlc05_wef_cavaroc":"카바록","wh3_dlc25_nur_tamurkhan":"구더기 군세","wh3_main_vmp_lahmian_sisterhood":"라미아 자매단","wh3_main_rogue_shadow_legion":"그림자 군단","wh3_prologue_great_eagle_tribe":"큰독수리 부족","wh2_main_skv_clan_pestilens_separatists":"페스틸런스 클랜 분리주의자","wh2_main_def_clar_karond":"클라르 카론드","wh2_main_skv_clan_eshin":"에신 클랜","wh2_main_lzd_lizardmen_qb3":"리자드맨","wh2_main_hef_high_elves_qb3":"하이 엘프","wh2_main_rogue_mangy_houndz":"털 빠진 사냥개","wh3_main_tze_all_seeing_eye":"모든 걸 보는 눈","wh3_main_ksl_kislev_qb2":"키슬레프","wh_dlc03_bst_beastmen_rebels":"비스트맨 반란군","wh2_main_def_the_forgebound":"포지바운드","wh_main_brt_bretonnia_qb2":"브레토니아","wh2_main_def_dark_elves_qb1":"다크 엘프","wh_main_dwf_dwarfs_qb3":"드워프","wh3_main_ogr_ogre_kingdoms_qb2":"오거 왕국","wh2_main_hef_avelorn":"아벨로른","wh3_dlc20_nor_kul":"쿨","wh2_main_skv_clan_skryre":"스크라이어 클랜","wh2_main_skv_unknown_clan_lzd":"미확인 스케이븐 클랜","wh3_dlc20_nor_kuj":"쿠즈","wh3_dlc29_nag_host_of_nagash":"나가쉬의 군세","wh_main_grn_skullsmasherz_waaagh":"해골분쇄기 와아아아아!","wh2_main_hef_saphery":"사페리","wh3_cp1_cth_tiger_warriors":"백호의 발톱","wh2_dlc14_brt_chevaliers_de_lyonesse":"리용세 기사단","wh3_dlc27_nor_monstrous_arcanum_sayl":"몬스트로우스 아케이넘","wh2_main_skv_clan_eshin_separatists":"에신 클랜 분리주의자","wh3_main_kho_brazen_throne":"황동 옥좌","wh3_dlc23_chd_chaos_dwarfs_qb1":"카오스 드워프","wh2_dlc11_cst_rogue_grey_point_scuttlers":"잿빛 칼끝 패거리","wh2_main_wef_bowmen_of_oreon":"오레온의 궁수","wh2_main_bst_manblight":"인류의 역병 부족","wh3_main_ogr_loose_tooth":"헐거운 이빨","wh2_dlc11_cst_the_drowned_separatists":"익사단 분리주의자","wh3_dlc29_skv_clan_scruten":"스크루텐 클랜","wh_dlc05_wef_arranoc":"아라녹","wh3_main_cth_cathay_rebels":"케세이 반란군","wh2_main_rogue_troll_skullz":"트롤 스컬즈","wh2_dlc11_emp_empire_dil":"이국적인 상품 운반선","wh_dlc03_bst_beastmen_qb2":"비스트맨","wh3_main_ogr_thunderguts":"우레위장","wh3_main_sla_slaanesh_qb4":"슬라네쉬","wh3_main_ogr_rock_skulls":"바위 해골","wh3_prologue_the_sightless":"보이지 않는 눈","wh3_main_cth_eastern_river_lords":"동강의 군주","wh_main_emp_empire_qb3":"제국","wh3_main_grn_da_cage_breakaz":"철창 박살꾼","wh_main_dwf_dwarfs_seperatists_qb3":"드워프","wh_main_dwf_karak_izor":"안그룬드 클랜","wh3_dlc25_dwf_malakai":"혁신의 달인","wh3_dlc23_chd_minor_faction":"자르둑의 군림자들","wh2_dlc09_tmb_followers_of_nagash":"나가쉬의 추종자","wh2_main_skv_clan_gnaw":"그나우 클랜","wh2_main_nor_hung_incursion_def":"사냥개의 전투단","wh2_main_def_dark_elves_rebels":"다크 엘프 반란군","wh2_main_bst_skrinderkin_brayherd":"스크린더킨 포효의 무리","wh_dlc05_wef_tirsyth":"티르시트","wh_main_grn_black_venom_waaagh":"검은 맹독 와아아아아!","wh_main_emp_talabecland":"탈라벡랜드","wh2_dlc15_grn_bonerattlaz":"해골흔들꾼","wh3_main_sla_exquisite_pain":"고결한 고통","wh_main_emp_empire":"라이클란트","wh2_main_hef_high_elves_qb7":"하이 엘프","wh_main_grn_crooked_moon":"굽은 달","wh3_main_ksl_the_ice_court":"얼음 궁정","wh_dlc03_bst_beastmen_qb3":"비스트맨","wh3_dlc27_hef_aislinn_confederation_owner":"연합 해상 순찰대","wh3_dlc20_chs_sigvald":"퇴폐한 족속들","wh2_main_rogue_morrsliebs_howlers":"모르슬리프 하울러","wh2_main_def_dark_elves":"나가론드","wh3_dlc20_chs_vilitch":"실정의 꼭두각시","wh3_main_cth_cathay_qb3":"케세이","wh3_prologue_blood_sayters":"피의 추구자","wh2_main_skv_unknown_clan_def":"미확인 스케이븐 클랜","wh_main_teb_estalia":"에스탈리아","wh2_main_def_cult_of_pleasure_separatists":"쾌락의 교단 분리주의자","wh2_main_hef_tiranoc":"티라녹","wh2_main_emp_sudenburg":"서던부르크","wh3_main_skv_clan_skrat":"스크라트 클랜","wh2_dlc11_cst_vampire_coast_qb1":"뱀파이어 코스트","wh2_dlc09_skv_clan_rictus_separatists":"릭투스 클랜 분리주의자","wh2_main_rogue_hung_warband":"헝 전투단","wh3_main_tmb_deserters_of_khatep":"카텝의 탈영자","wh2_dlc11_cst_harpoon_the_sunken_land_corsairs":"가라앉은 땅의 해적","wh_main_grn_greenskins_qb2":"그린스킨","wh3_main_tze_broken_wheel":"박살 난 바퀴","wh3_main_cth_cathay_mp":"북방 변경주","wh3_dlc26_ogr_golgfag":"식인귀 용병단","wh3_dlc27_rogue_unholy_pageant":"불경한 기예단","wh3_main_skv_clan_carrion":"캐리언 클랜","wh2_main_def_cult_of_excess":"무절제의 교단","wh3_dlc25_vmp_the_court_of_night":"밤의 궁정","wh3_main_chs_shadow_legion":"그림자 군단","wh_dlc03_bst_beastmen_qb1":"비스트맨","wh3_main_rogue_the_baleful_princes_muses":"악의 품은 왕자의 뮤즈","wh_main_emp_hochland":"호흘란트","wh3_main_skv_clan_morbidus":"모르비두스 클랜","wh2_main_nor_mung":"뭉","wh3_dlc20_nor_dolgan":"돌간","wh2_dlc17_dwf_thorek_ironbrow":"아이언브로우 원정대","wh_main_dwf_dwarfs_qb2":"드워프","wh_main_dwf_dwarfs_seperatists_qb1":"드워프","wh3_dlc26_grn_gorbad_ironclaw":"강철갈퀴 오크","wh3_main_grn_slaves_of_zharr":"자르의 노예","wh3_main_dae_daemon_prince":"카오스 군세","wh2_dlc09_rogue_eyes_of_the_jungle":"밀림의 눈","wh_main_grn_necksnappers_waaagh":"굽은 달 불복종 분자 와아아아아!","wh2_dlc13_skv_skaven_invasion":"스케이븐","wh2_main_hef_high_elves_qb2":"하이 엘프","wh3_main_emp_cult_of_sigmar":"지그마 교단","wh3_prologue_horde_of_kurnz":"쿠르네츠의 무리","wh2_main_def_ssildra_tor":"실드라 토르","wh3_main_skv_clan_verms":"범즈 클랜","wh3_main_rogue_scriveners_of_fate":"운명의 공증인","wh3_prologue_the_nestlings":"둥지의 졸개들","wh3_main_tze_tzeentch":"젠취의 예언자","wh_main_grn_necksnappers":"굽은 달 불복종 분자","wh2_dlc16_emp_empire_qb8":"제국 수송대","wh2_dlc09_tmb_tomb_kings_rebels":"툼 킹 반란군","wh2_main_rogue_doomseekers_qb1":"파멸의 추구자","wh3_main_skv_clan_gritus":"그리투스 클랜","wh2_dlc11_nor_norsca_dil":"노스카 습격대","wh2_dlc11_cst_vampire_coast_rebellion_rebels":"뱀파이어 코스트 반란군","wh2_dlc11_def_dark_elves_dil":"다크 엘프 노예상","wh2_dlc09_rogue_dwellers_of_zardok":"자르독의 주민","wh_dlc08_chs_chaos_challenger_slaanesh":"독사 신의 도전자","wh2_main_bst_blooded_axe_brayherd":"피투성이 도끼 부족 포효의 무리","wh_main_dwf_karak_hirn":"카라크 히른","wh_dlc05_wef_wydrioth":"위드리오스","wh_main_brt_bretonnia":"쿠론","wh3_dlc26_grn_cluster_eye_tribe":"다발눈 부족","wh2_dlc16_skv_clan_gritus":"그리투스 클랜","wh2_main_skv_skaven_qb2":"스케이븐","wh3_dlc24_cth_the_celestial_court":"옥궁","wh_main_dwf_dwarf_rebels":"드워프 반란군","wh2_main_skv_skaven_qb5":"스케이븐","wh_main_nor_baersonling":"베어손링 부족","wh_main_vmp_mousillon":"무지용","wh3_dlc20_brt_march_of_couronne":"쿠론의 변경","wh_main_vmp_waldenhof":"발덴호프","wh_main_grn_greenskins_waaagh":"그린스킨 와아아아아!","wh_dlc05_wef_cythral":"시스랄","wh_main_emp_ostermark":"오스터마르크","wh2_main_lzd_tlaxtlan":"틀락스틀란","wh_dlc05_wef_wood_elves_qb2":"우드 엘프","wh2_dlc11_cst_vampire_coast_encounters":"변절자 해적단","wh2_dlc16_emp_colonist_invasion":"보물 사냥꾼","wh2_main_emp_new_world_colonies":"뉴 월드 콜로니","wh3_main_rogue_the_pleasure_tide":"쾌락의 물결","wh2_main_grn_blue_vipers_waaagh":"푸른 독사 와아아아아!","wh2_dlc09_tmb_khemri":"켐리","wh2_dlc17_bst_beastmen_qb6":"바위뿔 부족","wh2_main_hef_fortress_of_dawn":"여명의 요새","wh2_main_rogue_bernhoffs_brigands":"베른호프의 강도","wh2_dlc16_wef_wood_elves_qb5":"안미르","wh2_dlc11_cst_rogue_boyz_of_the_forbidden_coast":"금지된 해안의 졸개들","wh2_dlc15_skv_clan_ferrik":"페릭 클랜","wh2_dlc09_tmb_tombking_qb1":"툼 킹","wh2_dlc11_cst_vampire_coast_separatists":"뱀파이어 코스트 분리주의자","wh2_dlc13_lzd_spirits_of_the_jungle":"밀림의 혼","wh2_dlc10_def_blood_voyage":"피의 여정","wh_main_grn_scabby_eye_waaagh":"딱지앉은 눈 와아아아아!","wh2_dlc09_tmb_tombking_qb_lybaras":"리바라스 궁전","wh2_main_rogue_boneclubbers_tribe":"뼈곤봉 부족","wh2_dlc17_bst_beastmen_qb7":"암운의 전쟁 무리","wh_dlc03_grn_black_pit_waaagh":"검은 구덩이 부족 와아아아아!","wh2_dlc16_grn_savage_invasion":"야만 오크의 침공","wh2_dlc09_tmb_the_sentinels":"초병대","wh2_dlc12_grn_leaf_cutterz_tribe":"잎꾼 부족","wh_dlc05_wef_fyr_darric":"피르 다릭","wh3_main_ogre_flamegullets":"불 붙은 목구멍","wh2_dlc16_grn_creeping_death":"엄습하는 죽음","wh3_dlc29_tzeentch_vassal_owner":"아카온의 젠취 수하","wh_dlc08_nor_helspire_tribe":"헬스파이어 부족","wh2_dlc11_cst_rogue_tyrants_of_the_black_ocean":"흑해의 폭군단","wh3_dlc20_tze_the_sightless":"보이지 않는 눈","wh3_main_rogue_argfluxs_pyrocasters":"아르그플럭스의 화염주술사들","wh3_dlc23_chd_chaos_dwarfs_rebels":"카오스 드워프 반란군","wh3_main_grn_tusked_sunz_waaagh":"엄니 난 태양 와아아아아!","wh2_main_def_naggarond":"나가론드","wh3_main_dwf_karak_azorn":"카라크 아조른","wh3_dlc27_nor_avags":"아바그","wh2_main_grn_arachnos_waaagh":"아라크노스 와아아아아!","wh3_main_kho_karneths_sons":"코른의 아들","wh3_main_ogr_fulg":"펄그","wh3_main_ogr_ogre_kingdoms_qb3":"오거 왕국","wh2_dlc11_cst_rogue_terrors_of_the_dark_straights":"암흑 해협의 공포단","wh2_main_rogue_pirates_of_the_far_sea":"먼 바다의 해적","wh2_main_skv_clan_moulder":"몰더 클랜","wh2_dlc11_cst_vampire_coast":"각성자","wh3_main_nur_poxmakers_of_nurgle":"너글의 천연두 유발자","wh2_main_def_ghrond":"그론드","wh2_dlc09_skv_clan_rictus":"릭투스 클랜","wh3_dlc23_chd_legion_of_azgorh":"아즈고르 군단","wh3_prologue_ksl_petrenkos_raiders":"스콜덴의 습격자","wh_main_emp_middenland":"미덴란트","wh2_main_rogue_worldroot_rangers":"세계의 뿌리 순찰자","wh3_prologue_tong":"통","wh2_dlc09_tmb_tomb_kings":"켐리","wh_main_emp_marienburg":"마린부르크","wh3_main_nur_septic_claw":"패혈 갈퀴","wh_main_chs_chaos_separatists":"카오스 집회","wh2_main_skv_clan_moulder_separatists":"몰더 클랜 분리주의자","wh3_dlc29_khorne_vassal_owner":"아카온의 코른 수하","wh_main_grn_red_eye_waaagh":"붉은 눈 와아아아아!","wh2_main_rogue_college_of_pyrotechnics":"화염술 대학","wh3_main_grn_drippin_fangs_waaagh":"침 흘리는 송곳니 와아아아아!","wh3_main_ksl_kislev_rebels":"키슬레프 반란군","wh_main_brt_bretonnia_rebels":"브레토니아 반란군","wh3_main_sla_slaanesh_qb1":"슬라네쉬","wh_main_teb_border_princes_mp":"서던부르크","wh3_main_ogr_ogre_kingdoms_invasion":"오거 왕국","wh3_dlc24_cst_vampire_coast_bloated_rebels":"부풀어 오른 반란군","wh3_main_rogue_the_convent":"수녀원","wh2_dlc11_emp_empire_qb5":"제국","wh3_main_nur_nurgle":"너글의 천연두 유발자","wh_main_vmp_vampire_counts_qb2":"뱀파이어 백작","wh3_main_rogue_kurgan_warband":"쿠르간 병대","wh_main_brt_bretonnia_qb1":"브레토니아","wh2_dlc17_bst_beastmen_qb5":"인류의 역병 부족","wh2_dlc11_vmp_the_barrow_legion":"고분 군단","wh2_dlc13_emp_golden_order":"황금 학파","wh_main_dwf_dwarfs_seperatists_qb2":"드워프","wh_dlc03_bst_jagged_horn":"난잡한 뿔 부족","wh2_main_lzd_sentinels_of_xeti":"제티의 파수병","wh2_dlc11_cst_shanty_middle_sea_brigands":"중앙해 패거리","wh2_dlc14_skv_rictus_clan_nest":"릭투스 클랜-둥지","wh_main_grn_crooked_moon_waaagh":"굽은 달 와아아아아!","wh3_dlc24_ksl_daughters_of_the_forest":"숲의 딸","wh3_main_sla_slaanesh_qb2":"슬라네쉬","wh2_main_skv_skaven_qb4":"스케이븐","wh_main_vmp_vampire_rebels":"뱀파이어 백작 반란군","wh2_main_rogue_black_spider_tribe":"검은 거미 부족","wh2_dlc17_bst_malagor":"재난의 전조","wh_dlc05_brt_montfort":"몽포르","wh3_main_chs_dreaded_wo":"공포의 오","wh_main_grn_top_knotz_waaagh":"상투머리들 와아아아아!","wh2_main_rogue_def_mengils_manflayers":"멘길의 인간박피기","wh2_main_skv_skaven_rebels":"스케이븐 반란군","wh3_main_sla_slaanesh":"슬라네쉬의 유혹자","wh_main_brt_artois":"아르투아","wh2_main_bst_stone_horn":"바위뿔 부족","wh3_prologue_dervingard_garrison":"데르빈가르드 수비대","wh2_dlc14_grn_red_cloud":"붉은 구름","wh3_main_ogr_ogre_kingdoms":"황금이빨","wh_main_grn_orcs_of_the_bloody_hand":"피투성이 손","wh2_main_lzd_tlaqua":"틀라쿠아","wh3_dlc20_sla_keepers_of_bliss":"지복의 수호자","wh2_main_chs_chaos_incursion_hef":"카오스의 꼭두각시","wh_main_dwf_karak_norn":"카라크 노른","wh_dlc05_wef_atylwyth":"애틸위드","wh3_main_rogue_the_challenge_stone_pact":"도전암의 서약","wh2_dlc12_lzd_cult_of_sotek":"소텍 교단","wh3_dlc26_hef_high_elves_invasion":"하이 엘프","wh_main_brt_bretonnia_qb3":"브레토니아","wh3_main_chs_tong":"통","wh_main_dwf_karak_ziflin":"카라크 지플린","wh2_main_def_hag_graef":"해그 그리프","wh3_main_ogre_stoneshatter":"돌박살꾼","wh2_main_skv_clan_spittel":"스피텔 클랜","wh_dlc03_bst_beastmen_ally":"비스트맨","wh_main_chs_chaos_qb3":"카오스","wh3_main_cth_cathay_qb2":"케세이","wh2_main_skv_skaven_qb7":"스케이븐","wh2_main_rogue_the_wandering_dead":"떠도는 망자","wh2_dlc16_wef_wood_elves_qb7":"시스랄","wh3_main_sla_rapturous_excess":"황홀한 과잉","wh_main_grn_greenskins_qb4":"그린스킨","wh2_main_rogue_doomseekers":"파멸의 추구자","wh2_dlc15_dwf_clan_helhein":"헬하인 클랜","wh3_main_ogr_mountaineaters":"산의 포식자","wh3_dlc29_skv_clan_scruten_separatists":"스크루텐 클랜 분리주의자","wh_main_grn_top_knotz_mp":"상투머리들","wh2_dlc15_hef_dragon_encounters":"용과의 조우","wh3_main_kho_khorne_qb1":"코른","wh2_dlc09_tmb_numas":"누마스","wh_dlc08_nor_vanaheimlings":"바나하임링","wh_dlc03_bst_beastmen_chaos_brayherd":"카오스 포효의 무리","wh_main_emp_empire_qb5":"제국","wh_dlc08_nor_naglfarlings":"나글파링","wh2_dlc13_bst_beastmen_invasion":"비스트맨","wh_main_emp_marienburg_rebels":"마린부르크 반란군","wh2_main_hef_high_elves":"로세른","wh2_main_def_har_ganeth_separatists":"하르 가네스 분리주의자","wh3_main_rogue_scaberaxs_gluttons":"스카베락스의 탐식가들","wh_main_grn_broken_nose":"부러진 콧등","wh_main_dwf_kraka_drak":"크라카 드락","wh_main_emp_nordland":"노르틀란트","wh2_main_rogue_hef_tor_elithis":"토르 엘리티스 난민","wh_dlc05_wef_argwylon":"아귈론","wh2_main_hef_tor_elasor":"토르 엘라소르","wh_dlc05_brt_gisoroux":"기소르","wh2_dlc15_skv_clan_kreepus":"크리푸스 클랜","wh2_main_hef_caledor":"칼레도르","wh2_dlc15_grn_skull_crag":"해골 바위","wh2_main_def_cult_of_pleasure":"쾌락의 교단","wh2_dlc17_bst_beastmen_qb4":"피투성이 도끼 부족","wh_main_nor_sarl":"사를","wh_dlc05_wef_torgovann":"토르고반","wh2_main_chs_chaos_incursion_lzd":"카오스의 그릇","wh3_dlc20_nur_pallid_nurslings":"창백한 아이들","wh3_dlc20_chs_festus":"배양의 신봉자","wh3_dlc21_nor_wyrmkins":"웜족","wh3_main_cth_celestial_loyalists":"천상 충성파","wh3_dlc26_kho_arbaal":"코른의 도전자","wh2_dlc12_grn_leaf_cutterz_tribe_waaagh":"잎꾼 부족 와아아아아!","wh2_main_lzd_southern_sentinels":"남부 파수병","wh3_dlc27_sla_the_tormentors":"고문자들","wh3_main_lzd_tepoks_spawn":"테폭의 번식","wh3_main_dwf_the_ancestral_throng":"선조의 무리","wh3_prologue_the_narj":"나르지","wh2_dlc11_cst_rogue_freebooters_of_port_royale":"포트 로얄의 용병","wh2_main_lzd_hexoatl":"헥소아틀","wh_dlc05_wef_wood_elves_qb1":"우드 엘프","wh_main_emp_empire_qb1":"제국","wh3_dlc23_rogue_sacred_host_of_tepok":"테폭의 신성한 군세","wh2_dlc16_emp_empire_invasion":"제국 보복군","wh3_dlc26_def_dark_elves_invasion":"다크 엘프","wh_dlc08_nor_wintertooth":"윈터투스","wh2_main_dwf_greybeards_prospectors":"그레이비어드 광부","wh_main_grn_skull-takerz":"해골수확자","wh3_main_nur_nurgle_qb1":"너글","wh2_dlc17_bst_taurox":"학살의 뿔 부족","wh3_dlc29_chaos_invasion_confederation_owner":"카오스 침공","wh2_dlc13_lzd_avengers":"올드 원의 자식들","wh3_main_sla_slaanesh_rebels":"슬라네쉬 반란군","wh3_prologue_oath_keepers":"서약 수호자","wh2_dlc11_cst_shanty_dragon_spine_privateers":"용의 등뼈 사략선단","wh3_prologue_the_tahmaks":"타막","wh3_main_ogr_fleshgreeders":"살점탐식자","wh3_main_rogue_the_putrid_swarm":"부패한 무리","wh_dlc05_wef_modryn":"모드린","wh2_dlc16_wef_waystone_faction_2":"알리사라의 복수단","wh2_main_skv_clan_mordkin":"모르드킨 클랜","wh2_main_rogue_gerhardts_mercenaries_qb1":"게르하르트의 용병단","wh2_dlc11_cst_vampire_coast_qb3":"뱀파이어 코스트","wh3_dlc26_kho_skulltaker":"핏빛 방랑자","wh2_main_def_drackla_coven":"드락클라 코벤","wh2_main_rogue_wrath_of_nature":"자연의 분노","wh_dlc05_brt_quenelles":"퀘넬","wh_main_nor_varg":"바르그 부족","wh_main_dwf_karak_kadrin":"카라크 카드린","wh3_dlc23_chd_conclave":"의회의 하수인","wh2_main_vmp_necrarch_brotherhood":"네크라치 형제단","wh2_dlc16_vmp_lahmian_sisterhood":"라미아 자매단","wh3_main_cth_burning_wind_nomads":"불타는 바람 유목민","wh2_dlc13_emp_the_huntmarshals_expedition":"헌츠마샬의 원정대","wh_main_emp_empire_rebels_qb1":"제국 분리주의자","wh2_main_skv_clan_skryre_separatists":"스크라이어 클랜 분리주의자","wh3_main_vmp_caravan_of_blue_roses":"푸른 장미 상단","wh3_dlc29_nurgle_vassal_owner":"아카온의 너글 수하","wh2_dlc09_tmb_tombking_qb3":"툼 킹","wh2_main_bst_manblight_brayherd":"인류의 역병 부족 포효의 무리","wh_dlc05_wef_wood_elves_rebels":"우드 엘프 반란군","wh2_main_rogue_pirates_of_the_southern_ocean":"남부 대양의 해적","wh2_main_rogue_celestial_storm":"천상의 폭풍","wh_main_dwf_dwarfs_qb1":"드워프","wh2_main_def_dark_elves_qb2":"다크 엘프","wh_main_vmp_vampire_counts":"드라켄호프 회동","wh2_main_rogue_wef_hunters_of_kurnous":"쿠르노스의 사냥꾼","wh3_main_kho_khorne":"코른의 추방자","wh2_dlc11_cst_pirates_of_sartosa_separatists":"사르토사의 해적 분리주의자","wh3_main_wef_laurelorn":"라우렐로른","wh3_prologue_kislev_expedition":"키슬레프 원정대","wh2_dlc13_wef_laurelorn_forest":"라우렐로른 숲","wh_main_teb_estalia_rebels":"에스탈리아 반란군","wh2_main_chs_chaos_incursion_def":"카오스의 심복","wh2_dlc11_cst_vampire_coast_qb4":"뱀파이어 코스트","wh2_main_rogue_gerhardts_mercenaries":"게르하르트의 용병단","wh_main_grn_greenskins_qb1":"그린스킨","wh3_main_ogr_lazarghs":"라자그","wh_main_grn_scabby_eye":"딱지앉은 눈","wh_main_emp_empire_rebels":"제국 반란군","wh_main_grn_red_fangs_waaagh":"붉은 송곳니 와아아아아!","wh3_dlc23_chd_chaos_dwarfs_qb2":"카오스 드워프","wh_main_nor_graeling":"그렐링 부족","wh2_main_grn_arachnos":"아라크노스","wh3_main_ksl_ungol_kindred":"웅골 일족","wh3_dlc23_rogue_karaz_a_karak_expedition":"카라즈 아 카라크 원정대","wh_main_dwf_dwarfs_seperatists_qb4":"드워프","wh2_main_skv_unknown_clan_skv":"미확인 스케이븐 클랜","wh_dlc03_bst_beastmen_brayherd":"비스트맨 포효의 무리","wh2_main_brt_thegans_crusaders":"테간의 편력군","wh2_dlc11_cst_noctilus":"드레드플릿","wh3_main_ogr_feastmaster":"연회의 달인","wh3_prologue_blood_keepers":"피의 수호자","wh3_main_tze_oracles_of_tzeentch":"젠취의 예언자","wh2_main_rogue_teef_snatchaz":"티프 스내쳐스","wh2_dlc09_tmb_dune_kingdoms":"듄 왕국","wh3_dlc26_dwf_dwarfs_invasion":"드워프","wh3_dlc24_grn_chaos_dwarfs_labourer_rebels":"노역자 반란군","wh_dlc05_bst_morghur_herd":"암운의 전쟁 무리","wh_main_chs_chaos":"종말의 군세","wh3_dlc20_kho_blood_keepers":"피의 수호자","wh2_main_hef_high_elves_qb5":"하이 엘프","wh_main_nor_norsca_separatists":"경쟁 노스 부족","wh2_main_skv_skaven_qb1":"스케이븐","wh3_main_ogr_ogre_kingdoms_qb1":"오거 왕국","wh2_main_skv_skaven_qb3":"스케이븐","wh_main_dwf_dwarfs_qb4":"드워프","wh3_main_ogr_bloodmaw":"피아귀","wh3_dlc29_vmp_neferata":"라미아 자매단","wh_main_vmp_schwartzhafen":"쥘파니아","wh2_dlc12_skv_clan_mange":"맨지 클랜","wh2_main_lzd_teotiqua":"테오티쿠아","wh_dlc05_wef_wood_elves_qb3":"토르고반","wh3_main_kho_exiles_of_khorne":"코른의 추방자","wh3_dlc24_tze_the_deceivers":"기만자들","wh2_dlc17_lzd_oxyotl":"파후악스의 유령","wh2_dlc09_tmb_tombking_qb_khemri":"켐리","wh_main_brt_bastonne":"바스통","wh3_main_grn_dimned_sun_mp":"어두워진 해","wh3_main_cth_cathay_qb1":"케세이","wh3_main_sla_slaanesh_qb5":"슬라네쉬","wh3_dlc23_chd_chaos_dwarfs_qb3":"카오스 드워프","wh_dlc03_bst_beastmen":"외눈의 전쟁 무리","wh2_dlc11_nor_norsca_qb4":"스키욜드 습격자","wh_main_grn_teef_snatchaz_waaagh":"이빨날리개 와아아아아!","wh3_dlc29_vermintide_confederation_owner":"해악의 범람","wh3_main_ksl_ropsmenn_clan":"롭스멘 씨족","wh3_main_chs_gharhar":"가하르","wh_main_grn_skull-takerz_waaagh":"해골수확자 와아아아!","wh3_dlc21_vmp_jiangshi_rebels":"강시 반란군","wh2_dlc15_skv_clan_volkn":"볼큰 클랜","wh2_dlc11_cst_rogue_bleak_coast_buccaneers":"황량한 해안 해적단","wh3_dlc23_chd_zhatan":"자르의 군세","wh2_dlc11_cst_noctilus_separatists":"드레드플릿 분리주의자","wh3_dlc29_slaanesh_vassal_owner":"아카온의 슬라네쉬 수하","wh3_main_rogue_the_glothal_brood":"글로설 무리","wh3_prologue_karneths_sons":"코른의 아들","wh2_main_brt_knights_of_origo":"오리고 기사단","wh_main_grn_red_eye":"붉은 눈","wh3_main_dae_daemons_qb1":"그림자 군단","wh3_dlc20_chs_chaos_qb4":"카오스","wh2_dlc09_tmb_tombking_qb2":"툼 킹","wh3_main_sla_slaanesh_qb3":"슬라네쉬","wh_main_grn_teef_snatchaz":"이빨날리개","wh3_main_kho_khorne_rebels":"코른 반란군","wh2_main_rogue_scourge_of_aquitaine":"아키텐의 재앙","wh3_main_tze_tzeentch_rebels":"젠취 반란군","wh3_main_ogr_eyebiter":"눈알 씹는 자","wh_main_grn_top_knotz":"상투머리들","wh3_main_ogr_blood_guzzlers":"피빨개","wh2_main_vmp_strygos_empire":"스트리고스 제국","wh3_main_ogre_sharktooth":"상어이빨","wh_main_emp_stirland":"슈티를란트","wh3_main_rogue_alliance_of_order":"질서의 연합군","wh2_main_bst_ripper_horn_brayherd":"톱니뿔 부족 포효의 무리","wh3_main_rogue_minor_cults":"수상한 장소","wh3_main_ogr_disciples_of_the_maw":"아귀의 사도","wh_main_nor_bjornling":"비요른링 부족","wh2_main_hef_chrace":"크레이스","wh3_main_tze_flaming_scribes":"불타는 필경사","wh3_dlc29_wef_laurelorn_forest_qb":"라우렐로른 숲","wh3_main_chs_kvellig":"크벨리그","wh2_dlc11_cst_pirates_of_sartosa":"사르토사의 해적","wh3_main_skv_clan_treecherik":"트리체릭 클랜","wh3_dlc29_summoned_verminlord":"소환된 해악의 군주","wh2_main_hef_high_elves_rebels":"하이 엘프 반란군","wh_main_grn_skullsmasherz":"해골분쇄기","wh3_main_sla_seducers_of_slaanesh":"슬라네쉬의 유혹자","wh3_main_ie_vmp_sires_of_mourkain":"모우르카인의 주군","wh3_main_kho_crimson_skull":"선홍빛 해골","wh3_main_ksl_ursun_revivalists":"우르선 부활주의자","wh2_main_lzd_itza":"잇차","wh_dlc08_chs_chaos_challenger_slaanesh_qb":"독사 신의 도전자","wh_main_teb_border_princes_rebels":"국경공령 반란군","wh3_dlc27_nor_sayl":"돌간","wh_main_grn_greenskins_qb3":"그린스킨","wh3_main_tze_sarthoraels_watchers":"사르소라엘의 감시자","wh_dlc08_chs_chaos_challenger_tzeentch":"독수리 신의 도전자","wh3_dlc29_skv_thanquol_machinations":"계책으로 꾸린 군단","wh2_main_def_har_ganeth":"하르 가네스","wh3_prologue_tribe_of_the_hound":"사냥개 부족","wh_main_dwf_karak_azul":"카라크 아줄","wh_main_dwf_zhufbar":"즈후프바르","wh3_dlc23_rogue_the_cult_of_morgrim":"모르그림 교단","wh_main_emp_ostland":"오스틀란트","wh2_main_nor_hung_incursion_lzd":"독사의 전투단","wh3_main_ksl_druzhina_enclave":"드루지나 회동","wh2_main_def_dark_elves_qb3":"다크 엘프","wh2_main_rogue_jerrods_errantry":"제로드의 편력 군단","wh2_main_rogue_scions_of_tesseninck":"테세닌크의 후예","wh3_main_grn_drippin_fangs":"침 흘리는 송곳니","wh2_main_skv_unknown_clan_hef":"미확인 스케이븐 클랜","wh3_main_cst_dread_rock_privateers":"공포의 바위 사략선단","wh_main_chs_chaos_qb1":"카오스","wh2_dlc11_brt_bretonnia_dil":"브레토니아 상선","wh3_main_cth_the_jade_custodians":"옥위대","wh3_main_ogr_goldtooth":"황금이빨","wh3_main_ogr_ogre_rebels":"오거 반란군","wh3_main_nur_nurgle_rebels":"너글 반란군","wh2_main_lzd_lizardmen_qb2":"리자드맨","wh_main_vmp_vampire_counts_qb3":"뱀파이어 백작","wh3_dlc23_chd_astragoth":"하슈트의 사도","wh2_main_nor_hung_incursion_hef":"독수리의 전투단","wh3_dlc20_chs_kholek":"폭풍우의 사자","wh3_dlc20_nor_tong":"통","wh3_dlc27_sla_masque_of_slaanesh":"저주받은 극단","wh_main_nor_norsca_qb1":"노스카","wh2_main_hef_cothique":"코티크","wh2_dlc13_grn_greenskins_invasion":"그린스킨","wh2_dlc16_wef_waystone_faction_1":"녹색수염의 전쟁숲","wh3_main_cth_dissenter_lords_of_jinshen":"진선의 할거군벌","wh3_dlc27_hef_aislinn":"하이 엘프 해양 순찰대","wh2_main_nor_skeggi":"스케기","wh3_main_grn_tusked_sunz":"엄니 난 태양","wh_main_vmp_rival_sylvanian_vamps":"템플호프","wh2_dlc09_tmb_tombking_qb_followers_of_nagash":"나가쉬의 추종자","wh_main_dwf_barak_varr":"바락 바르","wh_main_dwf_dwarfs":"카라즈 아 카라크","wh3_dlc20_chs_valkia":"선혈 여왕 군단","wh3_dlc25_rogue_da_mad_howlerz":"광기의 포효꾼","wh_main_emp_empire_qb6":"라이클란트","wh3_main_rogue_the_bloody_harvest":"피의 수확","wh2_dlc15_hef_imrik":"칼레도르 기사단","wh_main_nor_norsca_qb3":"노스카","wh2_main_rogue_beastcatchas":"비스트캐챠스","wh2_main_emp_pirates_of_sartosa_mp":"사르토사의 해적","wh_dlc05_wef_anmyr":"안미르","wh2_main_hef_yvresse":"이브레스","wh2_dlc12_skv_clan_fester":"페스터 클랜","wh_main_brt_carcassonne":"카르카손","wh2_main_hef_high_elves_qb4":"하이 엘프","wh2_dlc09_tmb_tombking_qb4":"툼 킹","wh2_main_hef_eataine_mp":"에아테인","wh2_twa03_def_rakarth":"일천아귀","wh3_main_tze_tzeentch_invasion":"젠취 교단","wh2_main_def_deadwood_sentinels":"죽은 숲 파수병","wh_main_grn_broken_nose_waaagh":"부러진 콧등 와아아아아!","wh_main_grn_red_fangs":"붉은 송곳니","wh_dlc08_nor_norsca":"세계를 활보하는 자","wh2_dlc09_tmb_exiles_of_nehek":"네헥의 추방자","wh2_main_bst_blooded_axe":"피투성이 도끼 부족","wh3_main_grn_dimned_sun_waaagh":"어두워진 해 와아아아아!","wh2_main_lzd_lizardmen_qb1":"리자드맨","wh2_dlc15_grn_broken_axe":"박살 난 도끼","wh3_main_ogr_sabreskin":"칼날피부","wh3_main_ksl_brotherhood_of_the_bear":"곰의 형제단","wh_dlc03_bst_beastmen_rebels_brayherd":"비스트맨 반란군 포효의 무리","wh_main_teb_tilea":"틸레아","wh2_main_brt_knights_of_the_flame":"불꽃의 기사단","wh2_main_bst_shadowgor":"그늘고어 전쟁 무리","wh2_dlc15_grn_broken_axe_waaagh":"박살 난 도끼 와아아아!","wh2_main_emp_pirates_of_sartosa":"사르토사의 해적","wh3_main_grn_moon_howlerz_waaagh":"달의 포효꾼 와아아아아!","wh3_main_nur_maggoth_kin":"마고스 일족","wh2_main_hef_high_elves_qb8":"하이 엘프","wh2_main_rogue_abominations":"혐오체","wh2_dlc14_grn_red_cloud_waaagh":"붉은 구름 와아아아!","wh_main_grn_skull-takerz_mp":"해골수확자","wh3_main_grn_dark_land_orcs_waaagh":"어두운 땅 오크 와아아아아!","wh3_main_skv_clan_krizzor":"크리조르 클랜","wh_dlc03_bst_redhorn":"붉은 뿔 부족","wh3_main_ksl_kislev_qb1":"키슬레프","wh3_main_rogue_the_fluxion_host":"유동적 숙주","wh_main_nor_aesling":"아이슬링","wh2_main_def_hag_graef_separatists":"해그 그리프 분리주의자","wh2_main_bst_skrinderkin":"스크린데르킨 전쟁 무리","wh_main_grn_bloody_spearz_waaagh":"피묻은 창끝 와아아아아!","wh_main_teb_estalia_mp":"에스탈리아","wh_main_chs_chaos_qb2":"카오스","wh_main_grn_orcs_of_the_bloody_hand_waaagh":"피투성이 손 와아아아아!","wh_main_brt_lyonesse":"리용세","wh_main_emp_empire_qb_intro":"제국","wh2_main_lzd_xlanhuapec":"잘란후아펙","wh_main_brt_parravon":"파라봉","wh2_main_rogue_pirates_of_trantio":"트란티오의 해적","wh2_main_lzd_lizardmen_qb4":"리자드맨","wh_main_emp_averland":"아베란드","wh3_main_vmp_remnants":"언데드 잔당","wh3_main_cth_the_northern_provinces":"북방 변경주","wh3_prologue_apostles_of_change":"변화의 사도들","wh_dlc08_chs_chaos_challenger_tzeentch_qb":"독수리 신의 도전자","wh3_dlc20_tze_apostles_of_change":"변화의 사도들","wh3_main_kho_khorne_qb2":"코른","wh_dlc08_chs_chaos_challenger_nurgle_qb":"까마귀 신의 도전자","wh3_main_ksl_the_great_orthodoxy":"대정교회","wh2_main_hef_order_of_loremasters":"대마법학회","wh3_main_tze_tzeentch_qb1":"젠취","wh3_dlc23_chd_chaos_dwarfs":"카오스 드워프","wh3_main_ogr_treehammers":"나무망치","wh_main_grn_greenskins":"그림고어의 딴딴한 녀석들","wh_main_brt_bordeleaux":"보르들로 편력군","wh2_main_skv_clan_mors_separatists":"모르스 클랜 분리주의자","wh_dlc03_grn_black_pit":"검은 구덩이 부족","wh3_main_grn_dark_land_orcs":"어두운 땅 오크","wh2_main_lzd_lizardmen_rebels":"리자드맨 반란군","wh3_main_ogr_crossed_clubs":"교차한 몽둥이","wh2_dlc11_cst_vampire_coast_qb2":"뱀파이어 코스트","wh_main_grn_bloody_spearz":"피묻은 창끝","wh3_dlc29_nag_host_of_nagash_qb1":"나가쉬의 군세","wh3_dlc20_chs_azazel":"황홀한 군단","wh2_main_nor_hung_incursion_skv":"까마귀의 전투단","wh3_main_grn_dimned_sun":"어두워진 해","wh2_dlc16_wef_wood_elves_qb4":"시스랄","wh3_main_rogue_shrouded_wanderers_of_undead":"장막 속 언데드 방랑자","wh2_dlc14_lzd_itz_itza_tribe":"잇츠-잇차 부족","wh2_main_emp_new_world_colonies_mp":"뉴 월드 콜로니","wh_dlc03_bst_jagged_horn_brayherd":"난잡한 뿔 부족 포효의 무리","wh2_main_hef_citadel_of_dusk":"황혼의 성채","wh3_main_rogue_legion_of_gorehath":"고어하스 군단","wh2_dlc11_cst_the_drowned":"익사단","wh_main_nor_norsca_separatists_sorcerer_lord":"경쟁 노스 부족","wh2_main_hef_high_elves_qb1":"하이 엘프","wh_main_emp_empire_separatists":"제국 분리주의자","wh_main_nor_skaeling":"스케일링 부족","wh2_dlc09_rogue_pilgrims_of_myrmidia":"미르미디아의 순례자","wh3_main_grn_moon_howlerz":"달의 포효꾼","wh2_dlc16_wef_wood_elves_qb6":"모드린","wh2_main_dwf_spine_of_sotek_dwarfs":"소텍의 등뼈 드워프","wh2_main_rogue_vauls_expedition":"바울의 원정대","wh2_main_bst_stone_horn_brayherd":"바위뿔 부족 포효의 무리","wh2_main_def_dark_elves_qb4":"다크 엘프","wh_main_teb_tilea_rebels":"틸레아 반란군","wh_dlc08_chs_chaos_challenger_khorne_qb":"사냥개 신의 도전자","wh2_main_bst_shadowgor_brayherd":"그늘고어 포효의 무리","wh_main_vmp_vampire_counts_qb1":"뱀파이어 백작","wh2_main_lzd_last_defenders":"최후의 방어자","wh_main_teb_tilea_mp":"틸레아","wh3_dlc21_cst_dead_flag_fleet":"죽은 깃발 함대","wh2_dlc16_grn_naggaroth_orcs":"끊어진 사슬","wh2_main_grn_blue_vipers":"푸른 독사","wh2_main_skv_clan_mors":"모르스 클랜","wh3_main_vmp_vampire_lairs":"뱀파이어 소굴","wh_main_nor_norsca_qb2":"노스카","wh2_dlc17_nor_deadwood_ravagers":"크라그","wh2_main_skv_clan_pestilens":"페스틸런스 클랜","wh2_dlc11_def_the_blessed_dread":"축복받은 공포","wh2_dlc16_wef_sisters_of_twilight":"아리엘의 사자","wh2_dlc16_wef_waystone_faction_3":"로엑의 가면","wh2_main_lzd_lizardmen":"헥소아틀","wh_main_vmp_vampire_counts_qb4":"뱀파이어 백작","wh3_main_ksl_kislev":"얼음 궁정","wh2_dlc11_cst_vampire_coast_rebels":"뱀파이어 코스트 이탈군","wh2_dlc16_lzd_wardens_of_the_living_pools":"살아있는 웅덩이의 감시자","wh3_main_sla_subtle_torture":"예리한 고문","wh2_dlc09_tmb_tombking_qb_exiles_of_nehek":"네헥의 추방자","wh3_main_cth_the_western_provinces":"서주","wh2_main_def_naggarond_separatists":"나가론드 분리주의자","wh_dlc03_bst_beastmen_chaos":"카오스의 전쟁 무리","wh3_main_kho_bloody_sword":"피 묻은 검","wh_dlc08_chs_chaos_challenger_nurgle":"까마귀 신의 도전자","wh2_main_hef_ellyrion":"엘리리온","wh2_dlc13_nor_norsca_invasion":"노스카","wh2_main_lzd_zlatan":"즐라틀란","wh2_main_dwf_karak_zorn":"카라크 조른","wh_dlc05_wef_wood_elves":"탈신","wh_main_grn_black_venom":"검은 맹독","wh3_main_cth_rebel_lords_of_nan_yang":"남양의 반란군벌","wh2_main_hef_high_elves_qb6":"하이 엘프","wh2_main_nor_aghol":"아골","wh_dlc08_chs_chaos_challenger_khorne":"사냥개 신의 도전자","wh2_dlc16_chs_acolytes_of_the_keeper":"수호의 복사","wh_dlc08_nor_goromadny_tribe":"고로마드니 부족","wh3_dlc20_nor_yusak":"유사크","wh2_main_def_bleak_holds":"블리크 홀드","wh3_main_nur_bubonic_swarm":"흑사병 무리","wh3_prologue_gharhars":"가하르","wh3_dlc21_wef_spirits_of_shanlin":"샨린의 정령","wh2_dlc16_wef_drycha":"비통의 전쟁숲","wh2_main_vmp_the_silver_host":"은빛 군세","wh2_main_hef_nagarythe":"나가리드","wh3_main_ogre_the_famished":"신의 제물","wh_main_emp_empire_qb4":"제국","wh2_main_rogue_stuff_snatchers":"날치기꾼","wh3_main_vmp_nagashizzar":"나가쉬자르","wh3_dlc29_chs_host_of_the_triplets":"삼형제의 군세","wh2_dlc11_cst_shanty_shark_straight_seadogs":"상어 해협 뱃놈들","wh3_prologue_sarthoraels_watchers":"사르소라엘의 감시자","wh3_main_ogr_sons_of_the_mountain":"산의 아들","wh_main_nor_norsca_rebels":"노스카 반란군","wh3_dlc24_lzd_lizardmen_invasion":"리자드맨 습격자","wh2_main_bst_ripper_horn":"톱니뿔 부족","wh3_main_brt_aquitaine":"아퀴텐","wh2_main_skv_skaven_qb6":"스케이븐","wh2_main_rogue_vmp_heirs_of_mourkain":"모우르카인의 후예","wh2_main_rogue_def_chs_vashnaar":"바쉬나르의 정복","wh3_prologue_the_kvelligs":"크벨리그","wh2_dlc13_lzd_defenders_of_the_great_plan":"위대한 계획의 수호자","wh3_main_rogue_doombreeds_followers":"파멸 번식의 추종자","wh3_main_chs_khazag":"카자그","wh3_main_rogue_the_treaty_of_ashshair":"아쉬샤이르의 조약","wh_main_emp_wissenland":"위센란드와 누른","wh2_main_def_karond_kar":"카론드 카르","wh3_main_cth_imperial_wardens":"황가 위병","wh3_dlc25_chd_chaos_dwarfs_invasion":"카오스 드워프","wh2_dlc11_cst_rogue_the_churning_gulf_raiders":"휘젓는 만의 습격단","wh_main_brt_bretonnia_qb4":"브레토니아","wh3_dlc25_nur_epidemius":"전염병의 검수원","wh2_main_def_blood_hall_coven":"피의 전당 집회","wh2_dlc11_def_the_blessed_dread_separatists":"축복받은 공포 분리주의자","wh_main_emp_empire_qb2":"제국","wh2_main_def_scourge_of_khaine":"케인의 재앙","wh2_dlc09_tmb_lybaras":"리바라스 궁전","wh2_main_chs_chaos_incursion_skv":"카오스의 추종자","wh2_dlc09_rogue_black_creek_raiders":"검은 시내 습격대","wh2_twa03_def_rakarth_separatists":"일천아귀 분리주의자","wh_dlc05_brt_brionne":"브리욘"};
+    const KO_REGION_NAMES = {"wh3_dlc23_combi_region_gash_kadrak":"비애의 골짜기","wh3_main_combi_region_gulf_of_medes":"메데스 만","wh3_main_combi_region_fort_soll":"솔 요새","wh3_main_combi_region_angerrial":"안게리알","wh3_main_combi_region_foundry_of_bones":"뼈의 주조소","wh3_main_combi_region_blacklight_tower":"블랙라이트 타워","wh3_main_combi_region_forest_of_arnheim":"아른하임의 숲","wh3_main_combi_region_temple_of_elemental_winds":"원소풍의 사원","wh3_main_chaos_region_tai_tzu":"태초","wh3_main_combi_region_karag_dron":"카라그 드론","wh3_main_chaos_region_oakenhammer":"오큰해머","wh3_main_combi_region_middle_sea":"중앙해","wh3_main_combi_region_massif_orcal":"오르칼 산지","wh3_main_chaos_region_village_of_the_moon":"달의 마을","wh3_main_combi_region_karak_angazhar":"카라크 안가자르","wh3_main_combi_region_pools_of_despair":"절망의 웅덩이","wh3_prologue_region_the_falls_of_circatrex_the_rookery":"까마귀숲","wh3_main_chaos_region_karak_kadrin":"카라크 카드린","wh3_main_combi_region_marks_of_the_old_ones":"올드 원의 표식","wh3_main_combi_region_dringorackaz":"드링고라카즈","wh3_main_combi_region_shang_yang":"상양","wh3_main_combi_region_karak_azul":"카라크 아줄","wh3_main_chaos_region_ubersreik":"우버스라이크","wh3_main_chaos_region_dushyka":"두쉬카","wh3_main_combi_region_the_twisted_towers":"뒤틀린 탑","wh3_main_combi_region_tower_of_ashung":"아성의 탑","wh3_main_chaos_region_pack_ice_bay":"총빙만","wh3_main_chaos_region_sjoktraken":"시요크트라켄","wh3_main_chaos_region_dragon_fang_mount":"용니산","wh3_main_combi_region_the_pirate_coast":"해적 해안","wh3_main_combi_region_zanbaijin":"잔바이진","wh3_main_combi_region_titans_notch":"거인의 흔적","wh3_main_combi_region_temple_of_skulls":"해골의 사원","wh3_main_combi_region_flayed_rock":"휑한 바위","wh3_main_combi_region_wreckers_point":"파괴자의 거점","wh3_main_combi_region_mine_of_the_bearded_skulls":"수염난 해골의 광산","wh3_main_combi_region_krugenheim":"쿠르겐하임","wh3_main_chaos_region_altar_of_the_crimson_harvest":"진홍빛 수확의 제단","wh3_main_combi_region_black_tower_of_arkhan":"아칸의 검은 탑","wh3_main_combi_region_monument_of_the_moon":"달의 비석","wh3_prologue_region_river_of_the_flux_the_fording_place":"도하 지점","wh3_main_chaos_region_bloodwind_keep":"혈풍 요새","wh3_main_combi_region_dragonhorn_mines":"용각 광산","wh3_main_combi_region_karak_hirn":"카라크 히른","wh3_dlc20_chaos_region_river_reik":"라이크 강","wh3_main_combi_region_the_witchwood":"마녀숲","wh3_prologue_region_plains_of_brass_the_tah_camp":"타흐 숙영지","wh3_main_chaos_region_slaanesh_start_04":"암흑 대공의 영역","wh3_main_chaos_region_city_of_splinters":"파편의 도시","wh3_main_combi_region_the_bitter_sea":"씁쓸한 바다","wh3_main_chaos_region_xing_po":"성포","wh3_main_combi_region_macu_peaks":"마쿠 봉우리","wh3_main_combi_region_bloodwind_keep":"혈풍 요새","wh3_main_chaos_region_mount_thug":"무뢰산","wh3_main_chaos_region_bolgasgrad":"볼가스그라드","wh3_main_combi_region_hell_pit":"헬 핏","wh3_main_chaos_region_slaanesh_fifth":"허영의 장","wh3_dlc20_chaos_region_tancred_castle":"탄크레드 성","wh3_dlc20_combi_region_glacial_gardens":"빙하 정원","wh3_main_chaos_region_dharko_wharf":"다르코 부두","wh3_main_combi_region_the_black_gulf":"검은 만","wh3_main_combi_region_the_fetid_catacombs":"악취가 진동하는 묘당","wh3_main_combi_region_venom_glade":"맹독 숲 속 공터","wh3_main_combi_region_vulture_mountain":"독수리 산","wh3_main_combi_region_tor_elasor":"토르 엘라소르","wh3_main_combi_region_bitter_bay":"비통항","wh3_main_chaos_region_slaanesh_start_03":"암흑 대공의 영역","wh3_main_combi_region_sunken_khernarch":"가라앉은 케르나크","wh3_main_combi_region_the_iron_coast":"무쇠 해안","wh3_main_combi_region_kings_glade":"킹스 글레이드","wh3_main_combi_region_dragon_fang_mount":"용니산","wh3_main_combi_region_phoenix_gate":"불사조 관문","wh3_main_combi_region_the_folly_of_malofex":"말로펙스의 우행","wh3_main_combi_region_the_high_place":"높은 땅","wh3_main_combi_region_wolfenburg":"울펜부르크","wh3_main_chaos_region_gorssel":"고르셀","wh3_main_chaos_region_weng_chang":"원창","wh3_main_chaos_region_kislev":"키슬레프","wh3_main_chaos_region_the_tower_of_gorgoth":"고르고스의 탑","wh3_main_combi_region_temple_of_khaine":"케인의 신전","wh3_main_combi_region_great_skull_lakes":"거대한 해골 호수","wh3_main_chaos_region_the_tower_of_torment":"고통의 탑","wh3_main_chaos_region_sepukzy":"세푸크지","wh3_main_combi_region_nagenhof":"나겐호프","wh3_main_combi_region_shi_wu":"시오","wh3_main_chaos_region_terracotta_graveyard":"도자의 무덤","wh3_main_combi_region_mount_gunbad":"군바드 산","wh3_main_chaos_region_volcanos_heart":"화산의 심장","wh3_main_combi_region_iron_rock":"강철 바위","wh3_main_combi_region_tower_of_the_sun":"태양의 탑","wh3_main_combi_region_dusk_peaks":"황혼봉","wh3_main_combi_region_subatuun":"수바툰","wh3_dlc29_combi_region_helspire_bay":"헬스파이어 만","wh3_main_combi_region_kemperbad":"켐퍼바트","wh3_main_combi_region_arnheim":"아른하임","wh3_main_chaos_region_yetchitch":"예치치","wh3_main_combi_region_xing_po":"성포","wh3_main_combi_region_monolith_of_festerlung":"곪은 폐부의 석주","wh3_main_combi_region_erengrad":"에렌그라드","wh3_main_combi_region_shrine_of_kurnous":"쿠르노스의 성소","wh3_main_combi_region_black_rock":"검은 바위","wh3_main_combi_region_tor_yvresse":"토르 이브레스","wh3_main_chaos_region_dragons_crossroad":"용의 교차로","wh3_main_combi_region_altar_of_spawns":"탄생의 제단","wh3_main_chaos_region_hanyu_port":"한울 항구","wh3_main_combi_region_zhanshi":"장사","wh3_main_combi_region_beichai":"북제","wh3_main_combi_region_fu_hung":"부홍","wh3_main_combi_region_storag_kor":"스토라그 코르","wh3_main_chaos_region_slaanesh_fourth":"오만의 장","wh3_main_chaos_region_the_forbidden_citadel":"금기의 성채","wh3_main_combi_region_xhotl":"츠호틀","wh3_main_chaos_region_karak_krakaten":"카라크 크라카텐","wh3_main_combi_region_galbaraz":"갈바라즈","wh3_main_combi_region_hergig":"헤르기그","wh3_main_combi_region_sulpharets":"술파레츠","wh3_main_combi_region_white_tower_of_hoeth":"호에스의 백색탑","wh3_main_combi_region_dai_cheng":"대성","wh3_main_chaos_region_black_fortress":"검은 요새","wh3_main_combi_region_temple_avenue_of_gold":"황금 신전 거리","wh3_main_combi_region_riffraffa":"리프라파","wh3_main_combi_region_the_godless_crater":"신도 버린 분화구","wh3_main_chaos_region_the_dark_princes_realm":"암흑 대공의 영역","wh3_main_chaos_region_the_volary":"새장","wh3_main_combi_region_the_shard_coast":"조각난 해안","wh3_main_combi_region_karak_dum":"카라크 둠","wh3_main_chaos_region_winter_pyre":"겨울 첨탑","wh3_main_combi_region_deaths_head_monoliths":"죽은 머리 석주","wh3_main_combi_region_mangrove_coast":"맹그로브 해안","wh3_main_combi_region_the_moot":"뭇","wh3_main_chaos_region_ming_zhu":"명주","wh3_main_chaos_region_broekwater":"브룩바텔","wh3_main_combi_region_worm_coast":"벌레 해안","wh3_main_combi_region_clar_karond":"클라르 카론드","wh3_main_chaos_region_gorger_rock":"고저 바위","wh3_main_combi_region_straits_of_lothern":"로세른 해협","wh3_main_combi_region_wellsprings_of_eternity":"영원의 샘","wh3_main_chaos_region_gristle_valley":"연골 협곡","wh3_main_combi_region_black_crag":"검은 암반","wh3_main_combi_region_the_writhing_fortress":"경련의 요새","wh3_main_combi_region_the_boiling_sea":"끓어오르는 바다","wh3_main_combi_region_weng_chang":"원창","wh3_main_combi_region_deff_gorge":"데프 고르지","wh3_main_combi_region_the_great_ocean_north":"대양","wh3_main_combi_region_the_star_tower":"별 탑","wh3_main_chaos_region_eilhart":"아일하트","wh3_main_combi_region_the_volary":"새장","wh3_main_combi_region_nan_gau":"낭고","wh3_main_combi_region_gryphon_wood":"그리폰 숲","wh3_dlc23_combi_region_fort_dorznye_vort":"도르즈녜 포르트 요새","wh3_main_chaos_region_realm_of_the_sorcerer_1":"마도사의 영역","wh_main_unknown_terrain":"미확인 지형","wh3_main_combi_region_the_far_sea":"먼 바다","wh3_main_combi_region_misty_mountain":"안개 산맥","wh3_main_chaos_region_fort_ostrosk":"오스트로스크 요새","wh3_main_combi_region_hexoatl":"헥소아틀","wh3_main_combi_region_li_temple":"리 사당","wh3_main_chaos_region_darkhold":"암흑요새","wh3_main_chaos_region_siegfriedhof":"지그프리드호프","wh3_dlc23_chaos_region_gash_kadrak":"가쉬 카드락","wh3_main_combi_region_straits_of_nagash":"나가쉬의 해협","wh3_main_combi_region_zhizhu":"지주","wh3_main_combi_region_gisoreux":"기소르","wh3_main_combi_region_eilhart":"아일하트","wh3_dlc20_chaos_region_zanbaijin":"잔바이진","wh3_main_chaos_region_black_fang":"검은 송곳니","wh3_main_combi_region_tor_anlec":"토르 아늘렉","wh3_main_combi_region_khazid_irkulaz":"카지드 이르쿨라즈","wh3_main_combi_region_the_turtle_shallows":"거북 연해","wh3_main_combi_region_blood_mountain":"핏빛산","wh3_main_combi_region_valayas_sorrow":"발라야의 슬픔","wh3_main_chaos_region_temple_of_elemental_winds":"원소풍의 사원","wh3_main_combi_region_sorcerers_islands":"마도사의 섬","wh3_main_combi_region_the_monoliths":"석주","wh3_main_chaos_region_salzenmund":"잘첸문트","wh3_main_chaos_region_yhetee_peak":"예티 봉우리","wh3_main_chaos_region_novchozy":"노브코지","wh3_main_combi_region_sea_of_claws":"갈퀴해","wh3_main_combi_region_slavers_point":"노예상의 거점","wh3_main_combi_region_ruins_end":"파멸의 끄트머리","wh3_main_combi_region_isle_of_the_crimson_skull":"선홍빛 해골의 섬","wh3_main_combi_region_fortress_of_the_damned":"저주받은 자들의 요새","wh3_dlc20_combi_region_dragons_death":"용의 죽음","wh3_main_chaos_region_fortress_of_the_damned":"저주받은 자들의 요새","wh3_main_combi_region_sea_of_serpents":"뱀들의 바다","wh3_main_combi_region_karak_kadrin":"카라크 카드린","wh3_main_combi_region_waterfall_palace":"폭포 궁전","wh3_dlc20_combi_region_krudenwald":"크루덴발트","wh3_main_combi_region_tor_koruali":"토르 코루알리","wh3_main_combi_region_the_never_ending_chasm":"끝없는 협곡","wh3_main_combi_region_altar_of_the_crimson_harvest":"진홍빛 수확의 제단","wh3_main_combi_region_sea_of_storms":"폭풍의 바다","wh3_main_combi_region_the_bleeding_spire":"피 흘리는 첨탑","wh3_main_combi_region_mount_silverspear":"은창산","wh3_main_chaos_region_karak_dum":"카라크 둠","wh3_main_combi_region_konquata":"콩쿼타","wh3_main_combi_region_grom_peak":"그롬 산봉우리","wh3_main_chaos_region_uzkulak":"우즈쿨락","wh3_main_combi_region_tlanxla":"틀란슬라","wh3_main_chaos_region_mount_cragg":"바위투성이 산","wh3_main_combi_region_fort_oberstyre":"오버슈타이어 요새","wh3_main_combi_region_bay_of_blades":"칼날 만","wh3_main_chaos_region_amblepeak":"정체의 봉우리","wh3_main_chaos_region_the_fetid_catacombs":"악취가 진동하는 묘당","wh3_main_combi_region_the_forbidding_coast":"위태로운 해안","wh3_dlc20_chaos_region_citadel_of_lead":"납 성채","wh3_main_combi_region_pox_marsh":"천연두 습지","wh3_main_combi_region_the_twisted_glade":"뒤틀린 숲 속 공터","wh3_main_combi_region_tilean_sea":"틸레아 해","wh3_main_combi_region_shrine_of_the_alchemist":"연단술사의 성소","wh3_main_chaos_region_the_fortress_of_vorag":"보라그의 요새","wh3_main_chaos_region_the_tower_of_flies":"파리탑","wh3_main_combi_region_crooked_fang_fort":"구부러진 발톱 요새","wh3_main_combi_region_serpent_coast_sea":"독사 해안","wh3_main_combi_region_mangrove_coast_sea":"맹그로브 해안","wh3_main_chaos_region_marienburg":"마린부르크","wh3_main_combi_region_tor_sethai":"토르 세사이","wh3_main_combi_region_har_ganeth":"하르 가네스","wh3_main_combi_region_isle_of_wights":"망령섬","wh3_prologue_region_crimson_vale_hall_of_the_keepers":"수호자의 전당","wh3_main_combi_region_bechafen":"베샤펜","wh3_main_combi_region_tai_tzu":"태초","wh3_main_combi_region_the_forbidden_citadel":"금기의 성채","wh3_prologue_region_canyons_of_gore_gore_town":"선혈의 마을","wh3_main_combi_region_marienburg":"마린부르크","wh3_main_combi_region_khymerica_spire":"키메리카 첨탑","wh3_main_combi_region_longship_graveyard":"롱쉽의 무덤","wh3_main_chaos_region_the_blood_gods_domain":"유혈신의 영역","wh3_main_combi_region_montfort":"몽포르","wh3_main_combi_region_kaiax":"카이악스","wh3_main_chaos_region_frozen_landing":"얼어붙은 육지","wh3_main_chaos_region_middenheim":"미덴하임","wh3_main_combi_region_lashiek":"라쉬엑","wh3_main_chaos_region_uzkulany":"우즈쿨라니","wh3_main_combi_region_tor_anroc":"토르 안로크","wh3_main_combi_region_aarnau":"아르노","wh3_main_combi_region_blackstone_post":"흑석 초소","wh3_main_combi_region_middenheim":"미덴하임","wh3_main_chaos_region_the_crystal_spires":"수정 첨탑","wh3_main_combi_region_the_sea_of_dread":"공포의 바다","wh3_main_chaos_region_hergig":"헤르기그","wh3_main_chaos_region_rosche":"로셰","wh3_main_combi_region_the_howling_citadel":"절규의 성채","wh3_main_combi_region_helmgart":"헬름가르트","wh3_main_combi_region_nonchang":"낭창","wh3_dlc20_combi_region_glacier_encampment":"빙하 정착지","wh3_main_chaos_region_the_challenge_stone":"도전암","wh3_main_combi_region_kunlan":"곤랑","wh3_main_combi_region_altar_of_facades":"허울의 제단","wh3_main_combi_region_the_daemonium_coast":"복마의 해안","wh3_main_combi_region_village_of_the_tigermen":"호인의 마을","wh3_main_chaos_region_fire_mouth":"불꽃아귀","wh3_prologue_region_fleshlands_blood_haven":"핏빛 피난처","wh3_main_combi_region_wissenburg":"위센부르크","wh3_main_combi_region_karak_vrag":"카라크 브래그","wh3_main_combi_region_aquitaine":"아퀴텐","wh3_main_chaos_region_the_gulf_of_kislev":"키슬레프 만","wh3_main_combi_region_antoch":"안토크","wh3_main_combi_region_sun_tree_glades":"해나무 숲 공터","wh3_main_combi_region_snake_gate":"뱀 관문","wh3_main_combi_region_cuexotl":"쿠엑소틀","wh3_main_combi_region_red_river":"붉은 강","wh3_main_combi_region_niedling":"니들링","wh3_main_combi_region_shrine_of_ladrielle":"라드리엘 성소","wh3_main_combi_region_avethir":"아베티르","wh3_main_chaos_region_the_monolith_of_katam":"카탐의 석주","wh3_main_combi_region_sarl_encampment":"사를 야영지","wh3_main_chaos_region_dragons_death":"용의 죽음","wh3_main_combi_region_grimtop":"음울봉","wh3_dlc23_combi_region_blasted_expanse":"저주 받은 평원","wh3_main_chaos_region_snake_gate":"뱀 관문","wh3_main_chaos_region_icespewer":"얼음분출구","wh3_main_combi_region_bordeleaux":"보르들로","wh3_main_chaos_region_realm_of_the_sorcerer_4":"마도사의 영역","wh3_main_combi_region_clarak_spire":"클라락 첨탑","wh3_main_chaos_region_city_of_the_shugengan":"수환관시","wh3_main_combi_region_grimhold":"그림홀드","wh3_main_chaos_region_gnashraks_lair":"내쉬락의 은신처","wh3_main_combi_region_the_daemons_stump":"악마의 그루터기","wh3_main_combi_region_northern_sea_of_chaos":"북부 카오스해","wh3_main_combi_region_shrine_of_asuryan":"아수리얀의 사원","wh3_main_combi_region_lothern":"로세른","wh3_main_chaos_region_the_daemons_stump":"악마의 그루터기","wh3_main_chaos_region_slaanesh_second":"식탐의 장","wh3_main_combi_region_karak_ungor":"카라크 운고르","wh3_main_combi_region_gnashraks_lair":"내쉬락의 은신처","wh3_main_chaos_region_eagle_eyries":"독수리 횃대봉","wh3_main_combi_region_straights_of_chaos":"카오스의 해협","wh3_main_combi_region_the_awakening":"각성","wh3_main_combi_region_fort_bergbres":"베르그브레스 요새","wh3_dlc23_chaos_region_the_haunted_forest":"귀신이 출몰하는 숲","wh3_main_combi_region_sea_of_chill":"냉기의 바다","wh3_main_chaos_region_altdorf":"알트도르프","wh3_main_chaos_region_sea_of_claws":"갈퀴해","wh3_main_chaos_region_the_silver_pinnacle":"은봉우리","wh3_main_chaos_region_grim_duraz":"그림 두라즈","wh3_main_combi_region_the_golden_tower":"황금탑","wh3_main_combi_region_tor_surpindar":"토르 수르핀다르","wh3_main_combi_region_rotten_stone":"썩은 돌","wh3_main_combi_region_temple_of_kara":"카라 사원","wh3_main_combi_region_mount_athull":"아툴 산","wh3_main_chaos_region_wei_jin":"위진","wh3_main_combi_region_volcanos_heart":"화산의 심장","wh3_main_combi_region_yhetee_peak":"예티 봉우리","wh3_main_chaos_region_slaanesh_start_05":"암흑 대공의 영역","wh3_main_chaos_region_slaanesh_first":"갈망의 장","wh3_main_combi_region_gor_gazan":"고어 가잔","wh3_main_chaos_region_brass_keep":"황동 요새","wh3_main_combi_region_spektazuma":"스펙타주마","wh3_dlc29_combi_region_great_drakes_rest":"거대한 용의 안식처","wh3_main_combi_region_fallen_gates":"무너진 성문","wh3_main_combi_region_itza":"잇차","wh3_main_combi_region_black_pyramid_of_nagash":"나가쉬의 검은 피라미드","wh3_main_chaos_region_chimera_plateau":"키메라 고원","wh3_main_chaos_region_blizzardpeak":"눈보라 봉우리","wh3_main_combi_region_cragroth_deep":"크라그로스 딥","wh3_main_combi_region_oakenhammer":"오큰해머","wh3_main_combi_region_fallen_king_mountain":"몰락한 왕의 산","wh3_main_chaos_region_granite_spikes":"화강암 가시","wh3_main_combi_region_waili_village":"외리촌","wh3_main_combi_region_castle_alexandronov":"알렉산드로노프 성","wh3_main_combi_region_graeling_moot":"그렐링 부족의 집회소","wh3_main_combi_region_bilbali":"비발리","wh3_main_combi_region_quetza":"퀫차","wh3_main_combi_region_the_dust_gate":"먼지 관문","wh3_main_combi_region_the_sinhall_monolith":"원죄의 전당 석주","wh3_main_combi_region_valley_of_horns":"뿔의 계곡","wh3_dlc29_combi_region_krakens_cove":"크라켄의 소굴","wh3_main_combi_region_thrice_cursed_peak":"세 번 저주받은 봉우리","wh3_main_combi_region_great_turtle_isle":"대 거북 섬","wh3_main_combi_region_shattered_cove":"박살 난 바위 만","wh3_main_chaos_region_great_hall_of_greasus":"그리수스의 대회당","wh3_prologue_region_temp_6":"등불 외곽","wh3_main_combi_region_languille":"랭귈","wh3_prologue_region_dervingard_outskirts":"데르빈가르드 외곽","wh3_prologue_region_temp_2":"기묘한 산맥","wh3_main_combi_region_oreons_camp":"오레온의 숙영지","wh3_main_combi_region_whitefire_tor":"화이트파이어 토르","wh3_main_chaos_region_zerulous":"제룰로스","wh3_main_combi_region_floating_village":"부유촌","wh3_main_chaos_region_village_of_the_tigermen":"호인의 마을","wh3_main_combi_region_the_gallows_tree":"교수대 나무","wh3_main_chaos_region_norden":"노르덴","wh3_main_chaos_region_seep_gore":"시프-고어","wh3_main_combi_region_luccini":"루치니","wh3_main_combi_region_karak_krakaten":"카라크 크라카텐","wh3_main_combi_region_karak_bhufdar":"카라크 비유프다르","wh3_main_chaos_region_karak_azgaraz":"카라크 아즈가라즈","wh3_main_combi_region_lahmia":"라미아","wh3_main_combi_region_drackla_spire":"드락클라 첨탑","wh3_main_chaos_region_the_sea_of_dread":"공포의 바다","wh3_main_chaos_region_kraka_drak":"크라카 드락","wh3_main_chaos_region_great_river":"대하","wh3_main_combi_region_carroburg":"카로부르크","wh3_main_combi_region_the_southern_straits":"남부 해협","wh3_main_chaos_region_the_monolith_of_the_void":"공허의 석주","wh3_main_combi_region_spitepeak":"앙심의 산봉우리","wh3_main_combi_region_wurtbad":"부르트바트","wh3_main_chaos_region_shi_long":"사릉","wh3_main_combi_region_terracotta_graveyard":"도자의 무덤","wh3_main_combi_region_quittax":"퀴탁스","wh3_main_combi_region_pigbarter":"돼지팔이","wh3_main_combi_region_mount_grey_hag":"회색 노파산","wh3_main_combi_region_plain_of_spiders":"거미 평원","wh3_main_combi_region_tower_of_gorgoth":"고르고스의 탑","wh3_main_combi_region_the_galleons_graveyard_sea":"갤리온의 무덤","wh3_main_combi_region_eagle_eyries":"독수리 횃대봉","wh3_main_combi_region_chupayotl":"추파요틀","wh3_main_chaos_region_foul_fortress":"불결의 요새","wh3_main_combi_region_oyxl":"오익슬","wh3_main_combi_region_khazid_bordkarag":"트롤 왕의 둥지","wh3_main_combi_region_karak_eight_peaks":"카라크 여덟 봉우리","wh3_main_combi_region_li_zhu":"여주","wh3_main_combi_region_griffon_gate":"그리폰 관문","wh3_main_combi_region_gnobbly_gorge":"노블리 골짜기","wh3_main_chaos_region_karak_vlag":"카라크 블라그","wh3_main_combi_region_mousillon":"무지용","wh3_main_combi_region_monolith_of_borkill_the_bloody_handed":"피투성이 손 보어킬의 석주","wh3_main_combi_region_shifting_mangrove_coastline":"움직이는 맹그로브 해안선","wh3_main_combi_region_shrine_of_sotek":"소텍의 신전","wh3_main_combi_region_lybaras":"리바라스","wh3_main_combi_region_okkams_forever_maze":"오캄의 영원한 미로","wh3_main_combi_region_volulltrax":"볼럴트랙스","wh3_dlc23_combi_region_river_ruin":"파멸의 강","wh3_main_combi_region_infernius":"인페르니우스","wh3_main_combi_region_bridge_of_heaven":"천상의 다리","wh3_main_chaos_region_pillar_of_skulls":"해골 기둥","wh3_main_combi_region_zvorak":"즈보락","wh3_main_chaos_region_bay_of_blades":"칼날 만","wh3_main_combi_region_turtle_gate":"거북 관문","wh3_main_combi_region_grung_zint":"그룽 진트","wh3_main_combi_region_xahutec":"츠하우텍","wh3_main_combi_region_yetchitch":"예치치","wh3_main_chaos_region_po_mei":"보매","wh3_main_chaos_region_stormvrack_mount":"스톰브락 산","wh3_main_chaos_region_fortenhof":"포르텐호프","wh3_main_combi_region_ironspike":"아이언스파이크","wh3_main_combi_region_the_frozen_city":"얼어붙은 도시","wh3_main_chaos_region_the_sentinels":"감시대","wh3_main_combi_region_the_blood_hall":"유혈 전당","wh3_main_combi_region_chaos_wasteland":"카오스 황무지","wh3_main_chaos_region_kusel":"퀴셀","wh3_main_combi_region_steingart":"슈타인가르트","wh3_main_combi_region_the_great_arena":"대 경기장","wh3_main_combi_region_sabre_mountain":"칼날산","wh3_main_combi_region_sjoktraken":"시요크트라켄","wh3_main_chaos_region_nuln":"누른","wh3_main_combi_region_eye_of_the_panther":"팬서의 눈","wh3_main_combi_region_norden":"노르덴","wh3_main_chaos_region_karak_azorn":"카라크 아조른","wh3_main_chaos_region_the_last_sky_castle":"마지막 하늘성","wh3_main_combi_region_zharr_naggrund":"자르 나그룬드","wh3_main_chaos_region_the_brass_glacier":"황동 빙하","wh3_prologue_region_temp_4":"단말마의 협곡","wh3_main_chaos_region_nan_li":"남리","wh3_main_combi_region_waldenhof":"발덴호프","wh3_main_combi_region_cairn_thel":"케른 텔","wh3_main_combi_region_kradtommen":"크라드토멘","wh3_main_chaos_region_realm_of_the_sorcerer_3":"마도사의 영역","wh3_main_combi_region_citadel_of_dusk":"황혼의 성채","wh3_main_combi_region_palace_of_princes":"대공의 궁전","wh3_main_combi_region_howling_rock":"절규하는 바위","wh3_main_chaos_region_mount_grimfang":"은창산","wh3_main_combi_region_pahuax":"파후악스","wh3_main_combi_region_tower_of_lysean":"리세안 탑","wh3_main_combi_region_sea_of_squalls":"폭풍우의 바다","wh3_main_combi_region_the_vampire_coast_sea":"뱀파이어 코스트","wh3_main_chaos_region_temple_of_heimkel":"하임켈의 사원","wh3_main_chaos_region_bridge_of_brass":"황동의 다리","wh3_main_combi_region_tor_saroir":"토르 사로이르","wh3_main_combi_region_granite_massif":"화강암 산지","wh3_main_combi_region_forest_of_gloom":"우울숲","wh3_main_combi_region_whitepeak":"화이트픽","wh3_main_combi_region_quatar":"콰타르","wh3_main_combi_region_altar_of_the_horned_rat":"뿔난 쥐의 사원","wh3_main_combi_region_elisia":"엘리시아","wh3_main_combi_region_doomkeep":"파멸의 요새","wh3_dlc20_chaos_region_chantillon":"샹티용","wh3_main_combi_region_southern_outpost":"남부 전초기지","wh3_main_combi_region_akendorf":"아켄도르프","wh3_main_chaos_region_zhanshi":"장사","wh3_main_chaos_region_bechafen":"베샤펜","wh3_main_combi_region_the_golden_colossus":"황금 콜로서스","wh3_main_chaos_region_nan_gau":"낭고","wh3_main_chaos_region_realm_of_the_sorcerer_2":"마도사의 영역","wh3_main_combi_region_dragon_gate":"용 관문","wh3_main_combi_region_talabheim":"탈라브하임","wh3_dlc20_chaos_region_losteriksons_landing":"로스테릭손의 상륙지","wh3_main_combi_region_mount_arachnos":"아라크노스 산","wh3_main_combi_region_mount_thug":"수라촌","wh3_main_combi_region_port_reaver":"포트 리버","wh3_main_combi_region_hidden_landing":"숨겨진 선창","wh3_main_combi_region_hanyu_port":"한울 항구","wh3_main_combi_region_eagle_gate":"독수리 관문","wh3_main_combi_region_fort_ostrosk":"오스트로스크 요새","wh3_main_combi_region_nahuontl":"나후온틀","wh3_prologue_region_icecaid_pass_claw_reach":"발톱갈퀴","wh3_main_combi_region_brionne":"브리욘","wh3_main_chaos_region_skrap_towers":"스크랩 탑","wh3_main_combi_region_the_bleak_coast":"황량한 바다","wh3_main_chaos_region_wurtbad":"부르트바트","wh3_main_combi_region_chamber_of_visions":"계시의 방","wh3_main_combi_region_dread_rock":"공포의 바위","wh3_main_combi_region_kappelburg":"카펠부르크","wh3_main_chaos_region_cliff_of_beasts":"야수의 절벽","wh3_main_chaos_region_realm_of_chaos":"카오스의 영역","wh3_main_chaos_region_infernius":"인페르니우스","wh3_main_combi_region_petrified_forest":"황무지 숲","wh3_main_chaos_region_karak_ziflin":"카라크 지플린","wh3_main_combi_region_the_skull_carvers_abode":"해골 조각꾼의 집","wh3_main_chaos_region_wurzen":"부르첸","wh3_main_combi_region_dark_tower":"암흑 탑","wh3_main_combi_region_the_cursed_jungle":"저주받은 밀림","wh3_main_combi_region_dagraks_end":"다그라크의 끝","wh3_dlc23_chaos_region_deadrock_gap":"죽은바위 협곡","wh3_main_combi_region_plain_of_tuskers":"엄니 짐승의 평원","wh3_main_combi_region_barak_varr":"바락 바르","wh3_main_chaos_region_grimtop":"음울봉","wh3_main_combi_region_gaean_vale":"가에안 계곡","wh3_main_combi_region_black_fang":"검은 송곳니","wh3_main_combi_region_lost_plateau":"잃어버린 고원","wh3_main_combi_region_fu_chow":"부주","wh3_main_combi_region_magritta":"마그리타","wh3_main_combi_region_sunken_lands":"가라앉은 땅","wh3_main_combi_region_castle_templehof":"템플호프 성","wh3_main_combi_region_vauls_anvil_ulthuan":"바울의 모루","wh3_main_combi_region_tobaro":"토바로","wh3_main_combi_region_the_tower_of_torment":"고통의 탑","wh3_main_chaos_region_osterwald":"오스터발트","wh3_main_chaos_region_tower_of_ashshair":"아쉬샤이르의 탑","wh3_main_combi_region_straits_of_fear":"공포의 해협","wh3_main_combi_region_pillars_of_unseen_constellations":"보이지 않는 별자리의 기둥","wh3_main_combi_region_black_fortress":"검은 요새","wh3_main_combi_region_dietershafen":"디에터샤펜","wh3_main_chaos_region_kraken_sea":"크라켄해","wh3_main_combi_region_mistnar":"미스트나르","wh3_main_combi_region_kraka_drak":"크라카 드락","wh3_main_chaos_region_realm_of_the_sorcerer_6":"마도사의 영역","wh3_main_combi_region_daemons_gate":"악마의 관문","wh3_main_combi_region_igerov":"이게로프","wh3_main_combi_region_rothkar_spire":"로스카르 첨탑","wh3_main_combi_region_tribeslaughter":"부족의 학살지","wh3_main_combi_region_serpent_jetty":"큰 뱀 방파제","wh3_dlc20_chaos_region_black_pit":"검은 못","wh3_dlc23_chaos_region_anurells_tomb":"아누렐의 묘지","wh3_main_combi_region_shagrath":"샤그라스","wh3_prologue_region_broken_lands_tong_hall":"통 전당","wh3_main_chaos_region_shang_wu":"상무","wh3_main_combi_region_vitevo":"비테보","wh3_main_combi_region_great_river":"대하","wh3_main_chaos_region_the_palace_of_ruin":"파멸의 궁전","wh3_main_combi_region_middenstag":"미덴스타그","wh3_main_chaos_region_sabre_mountain":"칼날산","wh3_main_chaos_region_iron_storm":"철풍","wh3_main_combi_region_fateweavers_crevasse":"운명을 자아내는 자의 균열","wh3_main_combi_region_the_maw_gate":"아귀 관문","wh3_main_combi_region_red_fortress":"붉은 요새","wh3_prologue_region_sea":"바다","wh3_main_combi_region_the_forest_of_decay":"부패의 숲","wh3_main_combi_region_darkhold":"암흑요새","wh3_main_combi_region_citadel_of_lead":"납 성채","wh3_main_chaos_region_shattered_stone_bay":"박살 난 바위 만","wh3_main_combi_region_lyonesse":"리용세","wh3_main_combi_region_salzenmund":"잘첸문트","wh3_main_chaos_region_dragon_river":"용강","wh3_dlc20_chaos_region_wreckers_point":"파괴자의 거점","wh3_main_combi_region_uzkulak":"우즈쿨락","wh3_main_combi_region_shifting_isles":"움직이는 군도","wh3_main_combi_region_worlds_edge_archway":"세상의 끝 아치길","wh3_main_chaos_region_mount_gunbad":"군바드 산","wh3_main_combi_region_sentinels_of_xeti":"제티의 파수병","wh3_main_combi_region_caverns_of_sotek":"소텍의 동굴","wh3_main_combi_region_pfeildorf":"페일도르프","wh3_main_combi_region_the_broken_lands":"부서진 땅","wh3_main_chaos_region_slaanesh_start_08":"암흑 대공의 영역","wh3_main_combi_region_chaqua":"차쿠아","wh3_main_chaos_region_karak_vrag":"카라크 브래그","wh3_main_chaos_region_graeling_moot":"그렐링 부족의 집회소","wh3_main_combi_region_monolith_of_bubonicus":"가래톳의 석주","wh3_main_chaos_region_the_gallows_tree":"교수대 나무","wh3_dlc23_chaos_region_pillars_of_grungni":"그룽니의 기둥","wh3_main_combi_region_the_mistnar_crossing":"미스트나르 교차점","wh3_main_combi_region_ironfrost":"아이언프로스트","wh3_main_combi_region_the_crystal_spires":"수정 첨탑","wh3_main_combi_region_dawns_light":"여명의 빛","wh3_main_combi_region_dok_karaz":"독 카라즈","wh3_main_combi_region_celestial_lake":"천상호","wh3_main_combi_region_vale_of_titans":"거인의 계곡","wh3_main_chaos_region_castle_drachenfels":"드라헨펠스 성","wh3_main_combi_region_mountain_pass":"산길","wh3_main_combi_region_daemons_landing":"악마의 상륙지","wh3_main_combi_region_temple_of_heimkel":"하임켈의 사원","wh3_main_combi_region_karak_azorn":"카라크 아조른","wh3_main_chaos_region_icedrake_fjord":"빙룡 피요르드","wh3_prologue_region_temp_3":"발광의 미로","wh3_main_chaos_region_zhufbar":"즈후프바르","wh3_main_combi_region_ming_zhu":"명주","wh3_main_combi_region_gateway_to_khuresh":"쿠레쉬로 가는 관문","wh3_main_combi_region_brass_keep":"황동 요새","wh3_main_combi_region_ancient_city_of_quintex":"고대 도시 퀸텍스","wh3_main_combi_region_plain_of_dogs":"개의 평원","wh3_dlc20_chaos_region_neuland":"노일란트","wh3_main_combi_region_zoishenk":"조이셴크","wh3_main_chaos_region_chasm_of_torment":"고통의 협곡","wh3_main_combi_region_springs_of_eternal_life":"영원한 생명의 샘","wh3_main_combi_region_karak_vlag":"카라크 블라그","wh3_main_chaos_region_mines_of_gorgoth":"고르고스의 광산","wh3_main_combi_region_wizard_caliphs_palace":"마법사 칼리프의 궁전","wh3_main_combi_region_gronti_mingol":"그론티 밍골","wh3_main_combi_region_karag_dromar":"카락 드로마르","wh3_main_chaos_region_slaanesh_start_06":"암흑 대공의 영역","wh3_main_combi_region_zavastra":"자바스트라","wh3_main_combi_region_eastern_sea_of_dread":"동부 공포의 바다","wh3_main_combi_region_teotiqua":"테오티쿠아","wh3_main_combi_region_stormvrack_mount":"스톰브락 산","wh3_main_combi_region_temple_of_tlencan":"브레곤","wh3_main_combi_region_jade_wind_mountain":"옥풍산맥","wh3_main_combi_region_shiyamas_rest":"시야마의 쉼터","wh3_main_chaos_region_slaanesh_sixth":"무통의 장","wh3_main_chaos_region_palace_of_princes":"대공의 궁전","wh3_main_combi_region_desolation_of_drakenmoor":"드라켄무어의 폐허","wh3_main_combi_region_ka_sabar":"카-사바르","wh3_main_combi_region_nagashizzar":"나가쉬자르","wh3_main_combi_region_fuming_serpent":"연기 뿜는 독사","wh3_main_combi_region_great_desert_of_araby":"아라비 대 사막","wh3_main_combi_region_spite_reach":"스파이트 리치","wh3_main_combi_region_karak_ziflin":"카라크 지플린","wh3_main_chaos_region_the_sunken_sewers":"무너진 하수구","wh3_main_chaos_region_the_falls_of_doom":"파멸의 폭포","wh3_main_chaos_region_the_forest_of_decay":"부패의 숲","wh3_main_combi_region_ssildra_tor":"실드라 토르","wh3_main_combi_region_sudenburg":"서던부르크","wh3_main_chaos_region_mount_grey_hag":"회색 노파산","wh3_main_chaos_region_doomkeep":"파멸의 요새","wh3_main_combi_region_the_silvered_tower_of_sorcerers":"마도사의 은색 탑","wh3_main_combi_region_shattered_stone_isle":"박살 난 바위 섬","wh3_main_combi_region_shard_bastion":"파편 성채","wh3_main_chaos_region_ice_caverns_of_ymirdrak":"이미르드락의 얼음 동굴","wh3_main_combi_region_bamboo_crossing":"죽림 교차로","wh3_prologue_region_kislev_encampment_outskirts":"키슬레프 교두보 외곽","wh3_main_combi_region_castle_drakenhof":"드라켄호프 성","wh3_main_combi_region_the_lustria_straight":"러스트리아 해협","wh3_main_combi_region_swartzhafen":"슈바르츠하펜","wh3_main_combi_region_miragliano":"미라글리아노","wh3_main_combi_region_the_bone_gulch":"해골 계곡","wh3_main_combi_region_dotternbach":"도테른바흐","wh3_main_chaos_region_talabheim":"탈라브하임","wh3_main_combi_region_nagrar":"나그라르","wh3_main_combi_region_karak_raziak":"카라크 라지아크","wh3_main_chaos_region_tree_of_damned_shades":"저주 받은 그늘의 나무","wh3_main_combi_region_tor_dranil":"토르 드라닐","wh3_main_combi_region_eschen":"에스헨","wh3_main_chaos_region_shrine_of_the_alchemist":"연단술사의 성소","wh3_main_combi_region_soteks_trail":"소텍의 자취","wh3_main_chaos_region_khazid_irkulaz":"카지드 이르쿨라즈","wh3_main_chaos_region_the_bleeding_spire":"피 흘리는 첨탑","wh3_main_combi_region_karak_azgaraz":"카라크 아즈가라즈","wh3_main_combi_region_hag_graef":"해그 그리프","wh3_main_chaos_region_black_rock":"검은 바위","wh3_main_combi_region_southern_sea_of_chaos":"남부 카오스해","wh3_main_chaos_region_troll_fjord":"트롤 피요르드","wh3_main_combi_region_essen":"에센","wh3_main_combi_region_xlanhuapec":"잘란후아펙","wh3_main_combi_region_lake":"호수","wh3_main_combi_region_plesk":"플레스크","wh3_main_combi_region_sea_of_malice":"악의의 바다","wh3_main_chaos_region_shambletown":"수라촌","wh3_main_combi_region_floating_mountain":"떠다니는 산","wh3_main_combi_region_the_albion_channel":"알비온 해협","wh3_main_combi_region_zhufbar":"즈후프바르","wh3_main_combi_region_icespewer":"얼음분출구","wh3_main_combi_region_the_inner_sea":"내해","wh3_main_combi_region_the_blood_swamps":"피의 늪","wh3_main_combi_region_vauls_anvil_loren":"바울의 모루","wh3_prologue_region_ice_canyon_beacon_fort":"등불","wh3_prologue_region_the_scarlet_steppes_the_blood_moot":"핏빛 무트","wh3_main_combi_region_fort_jakova":"야코바 요새","wh3_main_combi_region_desolation_ridge":"황량한 능선","wh3_prologue_region_the_void_steppes_the_monolith_of_the_void":"공허의 석주","wh3_main_combi_region_silver_pinnacle":"은봉우리","wh3_main_combi_region_haichai":"해채","wh3_main_combi_region_elessaeli":"엘레사엘리","wh3_main_chaos_region_the_twisted_towers":"뒤틀린 탑","wh3_main_chaos_region_hell_pit":"헬 핏","wh3_main_combi_region_the_sacred_pools":"신성한 웅덩이","wh3_main_combi_region_crag_halls_of_findol":"핀돌의 바위 전당","wh3_main_combi_region_lizard_sea":"도마뱀 바다","wh3_main_combi_region_monument_of_izzatal":"이짜탈의 비석","wh3_main_chaos_region_plesk":"플레스크","wh3_main_combi_region_castle_bastonne":"바스통 성","wh3_main_combi_region_the_churning_gulf":"휘젓는 만","wh3_main_chaos_region_kraka_dorden":"크라카 도르덴","wh3_main_combi_region_fire_mouth":"불꽃아귀","wh3_main_combi_region_the_high_sentinel":"높은 감시탑","wh3_main_combi_region_gulf_of_kislev":"키슬레프 만","wh3_main_combi_region_blue_river":"청강","wh3_main_combi_region_grunburg":"그룬부르크","wh3_main_combi_region_castle_of_splendour":"위엄성","wh3_main_combi_region_castle_carcassonne":"카르카손 성","wh3_main_combi_region_agrul_migdhal":"아그룰 미그달","wh3_main_chaos_region_qiang":"창","wh3_main_chaos_region_the_blighted_grove":"오염된 숲","wh3_main_combi_region_varenka_hills":"바렌카 구릉지","wh3_main_combi_region_numas":"누마스","wh3_main_combi_region_tor_achare":"토르 아카레","wh3_main_combi_region_witch_sea":"마녀해","wh3_main_combi_region_montenas":"몬테나스","wh3_main_chaos_region_the_burning_monolith":"불타는 석주","wh3_main_chaos_region_the_shifting_monolith":"변화하는 석주","wh3_main_combi_region_vauls_anvil_naggaroth":"바울의 모루","wh3_main_combi_region_evershale":"에버셰일","wh3_main_combi_region_the_isles":"군도","wh3_main_combi_region_gorssel":"고르셀","wh3_main_combi_region_tor_finu":"토르 피누","wh3_main_combi_region_karaz_a_karak":"카라즈 아 카라크","wh3_dlc20_chaos_region_fort_sollace":"위안 요새","wh3_main_chaos_region_fortress_of_eyes":"눈의 요새","wh3_main_combi_region_naglfari_plain":"나글파리 평원","wh3_main_combi_region_jade_river":"옥강","wh3_main_combi_region_el_kalabad":"엘 칼라바드","wh3_main_combi_region_black_creek_spire":"검은 지류 첨탑","wh3_main_combi_region_the_sentinel_of_time":"시간의 감시탑","wh3_prologue_region_frozen_plains_dervingard":"데르빈가르드","wh3_main_chaos_region_shang_yang":"상양","wh3_main_combi_region_qiang":"창","wh3_main_chaos_region_the_writhing_fortress":"경련의 요새","wh3_main_chaos_region_the_forge_of_souls":"영혼의 제련소","wh3_main_combi_region_frozen_sea":"빙해","wh3_main_combi_region_city_of_the_shugengan":"수환관시","wh3_main_combi_region_ice_rock_gorge":"얼음 바위 골짜기","wh3_dlc23_combi_region_uzkulak_port":"드와르슬라브 요새","wh3_main_chaos_region_praag":"프라그","wh3_main_combi_region_morgheim":"모르그하임","wh3_main_combi_region_shang_wu":"상무","wh3_main_combi_region_yuatek":"유아텍","wh3_main_chaos_region_kraz_und":"카라즈 운드","wh3_main_combi_region_shark_straights":"상어 해협","wh3_main_combi_region_the_blighted_grove":"오염된 숲","wh3_main_combi_region_fortress_of_eyes":"눈의 요새","wh3_main_combi_region_karag_orrud":"카라그 오루드","wh3_main_chaos_region_bohsenfels":"보센펠스","wh3_main_combi_region_the_estalia_coastline":"에스탈리아 해안선","wh3_main_combi_region_rackdo_gorge":"라크도 골짜기","wh3_main_combi_region_kislev":"키슬레프","wh3_main_combi_region_kraken_sea":"크라켄해","wh3_main_combi_region_northern_straits_of_the_great_ocean":"대양의 북부 해협","wh3_main_chaos_region_altar_of_spawns":"탄생의 제단","wh3_main_combi_region_praag":"프라그","wh3_main_combi_region_tower_of_the_stars":"별의 탑","wh3_prologue_region_mirror_marshes_the_loci_palace":"로키 궁전","wh3_main_combi_region_karak_izor":"카라크 이조르","wh3_main_chaos_region_dragon_gate":"용 관문","wh3_main_combi_region_copher":"코퍼","wh3_main_combi_region_po_mei":"보매","wh3_main_combi_region_ekrund":"에크룬드","wh3_main_chaos_region_foundry_of_bones":"뼈의 주조소","wh3_main_combi_region_unicorn_gate":"유니콘 관문","wh3_main_combi_region_karak_norn":"카라크 노른","wh3_main_combi_region_karond_kar":"카론드 카르","wh3_main_chaos_region_slaanesh_start_07":"암흑 대공의 영역","wh3_main_combi_region_eldar_spire":"엘다 첨탑","wh3_main_combi_region_har_kaldra":"하르 칼드라","wh3_main_combi_region_the_southern_sentinels":"남부 파수꾼","wh3_main_combi_region_couronne":"쿠론","wh3_main_chaos_region_konigstein_tower":"쾨니히슈타인 탑","wh3_main_combi_region_karak_azgal":"카라크 아즈갈","wh3_main_chaos_region_red_fortress":"붉은 요새","wh3_main_combi_region_the_galleons_graveyard":"갤리온의 무덤","wh3_main_combi_region_jungles_of_chian":"전의 밀림","wh3_main_combi_region_parravon":"파라봉","wh3_main_chaos_region_the_monolith_of_kjarl_deathaxe":"데스액스의 석주","wh3_main_combi_region_kauark":"카우아르크","wh3_main_combi_region_pillar_of_skulls":"해골 기둥","wh3_main_prologue_region_unknown_terrain":"미확인 지형","wh3_main_combi_region_quenelles":"퀘넬","wh3_main_combi_region_tyrant_peak":"폭군 봉우리","wh3_main_chaos_region_titans_notch":"거인의 흔적","wh3_main_combi_region_fyrus":"피루스","wh3_main_chaos_region_fort_straghov":"트롤 왕의 둥지","wh3_prologue_region_the_brazen_lands":"놋쇠의 땅","wh3_main_chaos_region_wolfenburg":"울펜부르크","wh3_main_combi_region_crucible_of_delights":"열락의 도가니","wh3_main_combi_region_gristle_valley":"연골 협곡","wh3_main_chaos_region_mines_of_nan_yang":"남양의 광산","wh3_main_chaos_region_the_sky_monolith":"하늘 석주","wh3_main_chaos_region_the_red_abyss":"붉은 심연","wh3_main_combi_region_verdanos":"베르다노스","wh3_main_combi_region_varg_camp":"바르그 숙영지","wh3_main_combi_region_grotrilexs_glare_lighthouse":"그로트릴렉스의 시선 등대","wh3_main_chaos_region_leblya":"레블리야","wh3_main_combi_region_temple_of_addaioth":"아다이오스 사원","wh3_main_combi_region_laurelorn_forest":"라우렐로른 숲","wh3_main_combi_region_rasetra":"라세트라","wh3_main_combi_region_myrmidens":"미르미덴스","wh3_main_combi_region_nuja":"누자","wh3_main_combi_region_karak_zorn":"카라크 조른","wh3_main_chaos_region_xen_wu":"선우","wh3_dlc20_chaos_region_grung_zint":"그룽 진트","wh3_main_combi_region_ghrond":"그론드","wh3_main_combi_region_the_black_forests":"검은 숲","wh3_main_combi_region_circle_of_destruction":"파멸의 원","wh3_main_combi_region_monolith_of_flesh":"살점의 석주","wh3_main_combi_region_the_falls_of_doom":"파멸의 폭포","wh3_main_combi_region_tlaxtlan":"틀락스틀란","wh3_main_combi_region_the_black_pillar":"검은 기둥","wh3_main_combi_region_skavenblight":"스케이븐블라이트","wh3_main_combi_region_hualotal":"후알로탈","wh3_dlc23_chaos_region_flayed_rock":"휑한 바위","wh3_main_combi_region_the_tower_of_flies":"파리탑","wh3_main_combi_region_the_jade_sea":"옥해","wh3_main_chaos_region_gerslev":"게르슬레프","wh3_main_chaos_region_zharr_naggrund":"자르 나그룬드","wh3_main_combi_region_argalis":"아르갈리스","wh3_main_chaos_region_dietershafen":"디에터샤펜","wh3_main_combi_region_the_tower_of_khrakk":"크라크의 탑","wh3_main_combi_region_shroktak_mount":"슈로크탁 산","wh3_main_combi_region_baleful_hills":"악의 어린 구릉","wh3_main_chaos_region_nonchang":"낭창","wh3_main_combi_region_xen_wu":"선우","wh3_main_combi_region_zandri":"잔드리","wh3_main_combi_region_zlatlan":"즐라틀란","wh3_main_combi_region_stonemine_tower":"채석장 탑","wh3_main_combi_region_the_challenge_stone":"도전암","wh3_main_combi_region_axlotl":"악슬로틀","wh3_main_chaos_region_slaanesh_start_01":"암흑 대공의 영역","wh3_main_chaos_region_krudenwald":"크루덴발트","wh3_main_combi_region_tarantula_coast":"타란툴라 해변","wh3_main_combi_region_weismund":"바이스문드","wh3_main_combi_region_the_burning_monolith":"불타는 석주","wh3_prologue_region_temp_5":"절규의 성채","wh3_main_chaos_region_waldenhof":"발덴호프","wh3_main_chaos_region_fort_jakova":"야코바 요새","wh3_main_chaos_region_longship_graveyard":"롱쉽의 무덤","wh3_main_chaos_region_floating_mountain":"떠다니는 산","wh3_main_combi_region_bhagar":"바가르","wh3_main_combi_region_the_lost_palace":"잃어버린 궁전","wh3_main_combi_region_frozen_landing":"얼어붙은 육지","wh3_main_combi_region_river_reik":"라이크 강","wh3_main_chaos_region_turtle_gate":"거북 관문","wh3_main_combi_region_shrine_of_loec":"로엑의 신전","wh3_main_chaos_region_glut_port":"과잉항","wh3_main_combi_region_the_palace_of_ruin":"파멸의 궁전","wh3_main_combi_region_flensburg":"플렌스부르크","wh3_main_chaos_region_fort_dolganyeir":"돌간의 숲","wh3_main_combi_region_dragons_crossroad":"용의 교차로","wh3_main_combi_region_mordheim":"모르트하임","wh3_main_combi_region_sartosa":"사르토사","wh3_main_combi_region_blizzardpeak":"눈보라 봉우리","wh3_main_combi_region_black_iron_mine":"흑철광산","wh3_main_combi_region_naggarond":"나가론드","wh3_main_combi_region_the_gates_of_zharr":"자르의 관문","wh3_main_chaos_region_karak_ungor":"카라크 운고르","wh3_main_chaos_region_igerov":"이게로프","wh3_main_combi_region_the_black_pit":"검은 못","wh3_main_combi_region_broken_mount":"부서진 산","wh3_main_chaos_region_kunlan":"곤랑","wh3_main_chaos_region_zanbaijin":"잔바이진 평원","wh3_main_combi_region_skeggi":"스케기","wh3_prologue_region_the_maze_keep_mansion_of_eyes":"눈알의 저택","wh3_main_combi_region_village_of_the_moon":"달의 마을","wh3_main_combi_region_golden_ziggurat":"황금 지구라트","wh3_main_combi_region_chill_road":"냉기의 길","wh3_main_combi_region_mount_squighorn":"스퀴그혼 산","wh3_main_combi_region_tralinia":"트랄리니아","wh3_main_combi_region_the_pillars_of_grungni":"그룽니의 기둥","wh3_main_combi_region_doom_glade":"운명 평원","wh3_main_chaos_region_volksgrad":"볼크스그라드","wh3_main_chaos_region_fort_dorznye_vort":"도르즈녜 포르트 요새","wh3_main_chaos_region_mist_gorge":"안개 협곡","wh3_main_chaos_region_fort_bergbres":"베르그브레스 요새","wh3_main_combi_region_swamp_town":"늪지 마을","wh3_main_chaos_region_the_gates_of_zharr":"자르의 관문","wh3_main_combi_region_chimai":"치마이","wh3_main_chaos_region_city_of_monkeys":"원숭이 도시","wh3_main_combi_region_stormhenge":"스톰헨지","wh3_main_chaos_region_castle_drakenhof":"드라켄호프 성","wh3_main_chaos_region_realm_of_the_sorcerer_5":"마도사의 영역","wh3_main_combi_region_winter_pyre":"겨울 첨탑","wh3_main_combi_region_iron_storm":"철풍","wh3_main_chaos_region_realm_of_the_sorcerer_7":"마도사의 영역","wh3_main_chaos_region_the_vale_of_nightmares":"악몽의 계곡","wh3_main_combi_region_grey_rock_point":"회색 바위 거점","wh3_main_combi_region_castle_von_rauken":"폰 라우켄 성","wh3_main_chaos_region_castle_alexandronov":"알렉산드로노프 성","wh3_main_combi_region_the_moon_shard":"달 조각","wh3_main_combi_region_volksgrad":"볼크스그라드","wh3_main_combi_region_averheim":"아벨하임","wh3_main_chaos_region_land_of_the_plaguelord":"역병 군주의 땅","wh3_main_combi_region_mighdal_vongalbarak":"미그달 봉갈바락","wh3_main_chaos_region_bridge_of_heaven":"천상의 다리","wh3_main_combi_region_port_of_secrets":"비밀의 항구","wh3_main_chaos_region_zoishenk":"조이셴크","wh3_main_combi_region_the_fortress_of_vorag":"보라그의 요새","wh3_main_combi_region_tlax":"틀락스","wh3_main_combi_region_bilious_cliffs":"칙칙한 절벽","wh3_main_chaos_region_the_tower_of_khrakk":"크라크의 탑","wh3_main_combi_region_ash_ridge_mountains":"잿빛 절벽 산맥","wh3_main_combi_region_northern_straits_of_the_jade_sea":"옥해 북부 해협","wh3_main_combi_region_pack_ice_bay":"총빙만","wh3_main_combi_region_tor_elyr":"토르 엘리르","wh3_main_combi_region_sump_pit":"죽음의 구덩이","wh3_main_chaos_region_howling_rock":"절규하는 바위","wh3_main_combi_region_xlanzec":"잘란젝","wh3_main_combi_region_ubersreik":"우버스라이크","wh3_main_chaos_region_hissing_pits":"경멸의 구덩이","wh3_main_combi_region_statues_of_the_gods":"신들의 조각상","wh3_main_combi_region_nuln":"누른","wh3_main_combi_region_desolation_of_nagash":"나가쉬의 폐허","wh3_main_combi_region_shi_long":"사릉","wh3_main_combi_region_fortress_of_dawn":"여명의 요새","wh3_main_chaos_region_blood_mountain":"핏빛산","wh3_main_chaos_region_blood_haven":"핏빛 피난처","wh3_main_chaos_region_sea_of_chaos":"카오스해","wh3_main_combi_region_ziggurat_of_dawn":"새벽의 지구라트","wh3_main_combi_region_khemri":"켐리","wh3_main_combi_region_serpent_river":"독사 강","wh3_main_combi_region_troll_fjord":"트롤 피요르드","wh3_main_combi_region_the_monolith_of_katam":"카탐의 석주","wh3_main_combi_region_the_sentinels":"감시탑","wh3_main_chaos_region_jade_river":"옥강","wh3_main_combi_region_matorca":"마토르카","wh3_main_chaos_region_delberz":"델버즈","wh3_main_combi_region_bleak_hold_fortress":"블리크 홀드 요새","wh3_main_combi_region_martek":"마르텍","wh3_main_chaos_region_blackstone_tower":"흑석탑","wh3_main_combi_region_al_haikk":"알 하익크","wh3_main_combi_region_hag_hall":"마녀의 전당","wh3_main_chaos_region_laurelorn_forest":"라우렐로른 숲","wh3_prologue_region_mountain_pass_kislev_refuge":"키슬레프 교두보","wh3_main_combi_region_altar_of_ultimate_darkness":"궁극의 암흑 제단","wh3_main_combi_region_port_elistor":"포트 엘리스토르","wh3_main_chaos_region_the_silvered_tower_of_sorcerers":"마도사의 은색 탑","wh3_main_combi_region_celestial_monastery":"천문사당","wh3_main_combi_region_nan_li":"남리","wh3_main_combi_region_great_canal":"대운하","wh3_main_combi_region_altdorf":"알트도르프","wh3_main_combi_region_castle_artois":"아르투아 성","wh3_main_chaos_region_black_gulch":"검은 협곡","wh3_main_chaos_region_frozen_sea":"빙해","wh3_main_chaos_region_zamoski":"자모스키","wh3_main_combi_region_zarakzil":"자라크질","wh3_main_combi_region_crookback_mountain":"곱사등이산","wh3_main_combi_region_the_haunted_forest":"귀신이 출몰하는 숲","wh3_main_chaos_region_erengrad":"에렌그라드","wh3_main_chaos_region_hellcade_drove":"지옥 종자의 영역","wh3_main_combi_region_tlaqua":"틀라쿠아","wh3_main_combi_region_gorger_rock":"고저 바위","wh3_main_combi_region_floating_pyramid":"공중 피라미드","wh3_main_chaos_region_serpent_jetty":"큰 뱀 방파제","wh3_main_chaos_region_pigbarter":"돼지팔이","wh3_main_combi_region_bitterstone_mine":"쓴돌 광산","wh3_main_chaos_region_slaanesh_third":"육욕의 장","wh3_main_chaos_region_kurak_peak":"쿠라크 봉우리","wh3_main_chaos_region_fallen_city":"무너진 도시","wh3_main_combi_region_wei_jin":"위진","wh3_main_combi_region_scorpion_coast":"전갈 해안","wh3_main_combi_region_serpent_coast":"독사 해안","wh3_main_combi_region_the_copper_landing":"청동 상륙지","wh3_main_combi_region_cliff_of_beasts":"야수의 절벽","wh3_main_combi_region_amblepeak":"정체의 봉우리","wh3_main_combi_region_novchozy":"노브코지","wh3_main_combi_region_ashrak":"아슈라크","wh3_main_combi_region_shrine_of_khaine":"케인의 신전","wh3_main_chaos_region_jade_wind_mountain":"옥풍산맥","wh3_main_combi_region_scarpels_lair":"스카르펠의 둥지","wh3_main_combi_region_great_hall_of_greasus":"그리수스의 대회당","wh3_main_chaos_region_the_folly_of_malofex":"말로펙스의 우행","wh3_main_chaos_region_crookback_mountain":"곱사등이산","wh3_main_chaos_region_bloodpeak":"유혈봉","wh3_main_chaos_region_grissenwald":"그리센발트","wh3_main_combi_region_the_oak_of_ages":"세월의 떡갈나무","wh3_main_combi_region_the_great_ocean_south":"대양","wh3_main_chaos_region_tower_of_grief":"비탄의 탑","wh3_main_combi_region_the_eastern_isles":"동부 군도","wh3_main_combi_region_mahrak":"마흐락","wh3_main_combi_region_dargoth":"다르고스","wh3_main_combi_region_bloodpeak":"유혈봉","wh3_main_combi_region_granite_spikes":"화강암 가시","wh3_main_combi_region_hoteks_column":"호텍의 기둥","wh3_main_combi_region_barag_dawazbag":"바락 다와즈박","wh3_main_chaos_region_slaanesh_start_02":"암흑 대공의 영역","wh3_main_combi_region_skrap_towers":"스크랩 탑","wh3_main_chaos_region_karak_raziak":"카라크 라지아크","wh3_main_combi_region_grenzstadt":"그렌츠스타트","wh3_main_chaos_region_dhazhyn":"대진","wh3_dlc23_chaos_region_desolation_of_drakenmoor":"드라켄무어의 폐허","wh3_main_chaos_region_vale_of_titans":"거인의 계곡","wh3_main_combi_region_fort_straghov":"스트라그호프 요새"};
+
+    function prettyFactionName(key) {
+      if (!key) return "?";
+      if (lang === "ko" && KO_FACTION_NAMES[key]) return KO_FACTION_NAMES[key];
+      const cleaned = String(key)
+        .replace(/^wh[23]?_(?:main|dlc\d+|pro\d+|twa\d+)_/i, "")
+        .replace(/^(?:emp|vmp|dwf|grn|chs|brt|wef|bst|nor|hef|def|lzd|skv|tmb|cst|ksl|cth|ogr|kho|nur|sla|tze|dae|chd)_/i, "");
+      return cleaned.split("_").filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ") || key;
+    }
+
+    function prettyRegionName(key) {
+      if (!key) return "";
+      if (lang === "ko" && KO_REGION_NAMES[key]) return KO_REGION_NAMES[key];
+      const cleaned = String(key).replace(/^wh[23]?_main_(?:combi|chaos|prologue)_region_/i, "");
+      return cleaned.split("_").filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ") || key;
+    }
+
+    function factionMonogram(key) {
+      const words = prettyFactionName(key).split(/\s+/).filter(Boolean);
+      if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
+      return (words[0] || "??").slice(0, 2).toUpperCase();
+    }
+
+    function resolveFlagCandidates(key) {
+      const names = [];
+      const rawPath = data?.faction_flags?.[key];
+      if (typeof rawPath === "string" && rawPath.trim()) {
+        const clean = rawPath.replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+        const lastSeg = clean.split("/").pop();
+        if (lastSeg) names.push(lastSeg.toLowerCase());
+      }
+      const lowerKey = String(key).toLowerCase();
+      names.push(lowerKey);
+      const stripped = lowerKey.replace(/^wh[23]?_(?:main|dlc\d+|pro\d+|twa\d+)_/i, "");
+      if (stripped && stripped !== lowerKey) names.push(stripped);
+      return Array.from(new Set(names));
+    }
+
+    function findUploadedFlagUrl(key) {
+      if (!uploadedFlagUrls.size) return null;
+      const cands = resolveFlagCandidates(key);
+      for (const c of cands) {
+        if (uploadedFlagUrls.has(c)) return uploadedFlagUrls.get(c);
+      }
+      return null;
+    }
+
+    function getFactionIcon(key) {
+      if (!key) return null;
+      const uploadedUrl = findUploadedFlagUrl(key);
+      const cached = factionIconCache.get(key);
+      if (cached && (!uploadedUrl || cached.src === uploadedUrl)) return cached;
+
+      const rec = { img: null, loaded: false, src: "" };
+      factionIconCache.set(key, rec);
+
+      const urlList = [];
+      if (uploadedUrl) {
+        urlList.push(uploadedUrl);
+      } else {
+        for (const c of resolveFlagCandidates(key)) {
+          urlList.push(`ui/flags/${c}/mon_64.png`);
+          urlList.push(`ui/flags/${c}/mon_24.png`);
+          urlList.push(`flags/${c}/mon_64.png`);
+          urlList.push(`flags/${c}/mon_24.png`);
+          urlList.push(`../ui/flags/${c}/mon_64.png`);
+          urlList.push(`flags/${c}.png`);
+        }
+      }
+
+      let idx = 0;
+      const tryNext = () => {
+        if (idx >= urlList.length) return;
+        const src = urlList[idx++];
+        const img = new Image();
+        img.onload = () => {
+          rec.img = img;
+          rec.loaded = true;
+          rec.src = src;
+          factionLegendKey = "";
+          render();
+        };
+        img.onerror = tryNext;
+        img.src = src;
+      };
+      tryNext();
+      return rec;
+    }
+
+    function handleFlagsFolder(fileList) {
+      if (!fileList || !fileList.length) return;
+      const priority = { "mon_64.png": 4, "mon_256.png": 3, "mon_24.png": 2 };
+      const bestPrio = new Map();
+
+      for (const file of Array.from(fileList)) {
+        const rel = (file.webkitRelativePath || file.name || "").replace(/\\/g, "/").toLowerCase();
+        if (!/\.(png|webp|jpg|jpeg)$/i.test(rel)) continue;
+        const parts = rel.split("/").filter(Boolean);
+        const fname = parts[parts.length - 1];
+        let folderKey = "";
+        let prio = 1;
+
+        if (priority[fname] && parts.length >= 2) {
+          folderKey = parts[parts.length - 2];
+          prio = priority[fname];
+        } else {
+          folderKey = fname.replace(/\.(png|webp|jpg|jpeg)$/i, "");
+          prio = 1;
+        }
+        if (!folderKey) continue;
+        if ((bestPrio.get(folderKey) || 0) < prio) {
+          bestPrio.set(folderKey, prio);
+          uploadedFlagUrls.set(folderKey, URL.createObjectURL(file));
+        }
+      }
+      factionIconCache.clear();
+      factionLegendKey = "";
+      render();
+    }
+
+    function buildShieldSvg(factionKey) {
+      const iconRec = getFactionIcon(factionKey);
+      if (iconRec && iconRec.loaded && iconRec.src) {
+        return `<img class="faction-shield-svg" src="${iconRec.src}" alt="" style="object-fit:contain;" />`;
+      }
+      const fill = colorForFaction(factionKey);
+      const pf = data?.player_faction || "";
+      const rim = factionKey === pf ? "#f3c969" : (allySet.has(factionKey) ? "#67d5ff" : "#c7b798");
+      const mono = factionMonogram(factionKey);
+      return `<svg class="faction-shield-svg" viewBox="0 0 24 26" aria-hidden="true">` +
+        `<path d="M12 1 L22 5 L22 13 C22 19.5 17 23.2 12 25 C7 23.2 2 19.5 2 13 L2 5 Z" fill="${fill}" stroke="${rim}" stroke-width="2"/>` +
+        `<path d="M12 2 L21 5.6 L21 13 C21 18.8 16.5 22.3 12 24 Z" fill="rgba(0,0,0,0.22)"/>` +
+        `<text x="12" y="15.5" text-anchor="middle" font-size="8.5" font-weight="700" fill="#fff7e2" font-family="Segoe UI,sans-serif">${mono}</text>` +
+        `</svg>`;
+    }
+
+    function computeFactionStats(regions) {
+      const stats = new Map();
+      for (const [rKey, reg] of Object.entries(regions || {})) {
+        if (!reg || !reg.faction || reg.faction === "abandoned" || typeof reg.x !== "number" || typeof reg.y !== "number") continue;
+        let s = stats.get(reg.faction);
+        if (!s) {
+          s = { faction: reg.faction, count: 0, regions: [], sumX: 0, sumY: 0, anchor: null };
+          stats.set(reg.faction, s);
+        }
+        s.count++;
+        s.sumX += reg.x;
+        s.sumY += reg.y;
+        s.regions.push({ key: rKey, x: reg.x, y: reg.y });
+      }
+      for (const s of stats.values()) {
+        const avgX = s.sumX / s.count;
+        const avgY = s.sumY / s.count;
+        let best = s.regions[0];
+        let bestD = Infinity;
+        for (const r of s.regions) {
+          const d = (r.x - avgX) ** 2 + (r.y - avgY) ** 2;
+          if (d < bestD) { bestD = d; best = r; }
+        }
+        s.anchor = best;
+      }
+      return stats;
+    }
+
+    function focusFaction(factionKey) {
+      const st = currentFactionStats.get(factionKey);
+      if (!st || !st.anchor) return;
+      selectedFaction = (selectedFaction === factionKey) ? null : factionKey;
+      if (selectedFaction) {
+        const wpt = toWorld(st.anchor.x, st.anchor.y);
+        view.zoom = Math.max(view.zoom, 2.4);
+        view.offsetX = canvas.width / 2 - wpt.wx * view.zoom;
+        view.offsetY = canvas.height / 2 - wpt.wy * view.zoom;
+        clampView();
+      }
+      factionLegendKey = "";
+      render();
+    }
+
+    function renderFactionLegend(stats) {
+      const d = t();
+      const listEl = document.getElementById("factionList");
+      const titleEl = document.getElementById("factionPanelTitle");
+      const q = (document.getElementById("factionSearch")?.value || "").trim().toLowerCase();
+      const pf = data?.player_faction || "";
+      const allItems = Array.from(stats.values());
+      titleEl.textContent = d.factionPanelTitle(allItems.length);
+
+      const filtered = q
+        ? allItems.filter(s => s.faction.toLowerCase().includes(q) || prettyFactionName(s.faction).toLowerCase().includes(q))
+        : allItems;
+
+      filtered.sort((a, b) => {
+        const aP = a.faction === pf ? 2 : (allySet.has(a.faction) ? 1 : 0);
+        const bP = b.faction === pf ? 2 : (allySet.has(b.faction) ? 1 : 0);
+        if (aP !== bP) return bP - aP;
+        if (b.count !== a.count) return b.count - a.count;
+        return a.faction.localeCompare(b.faction);
+      });
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="faction-empty">${d.factionEmpty}</div>`;
+        return;
+      }
+
+      listEl.innerHTML = "";
+      for (const s of filtered) {
+        const row = document.createElement("div");
+        const isP = s.faction === pf;
+        const isA = !isP && allySet.has(s.faction);
+        row.className = "faction-row" + (isP ? " is-player" : (isA ? " is-ally" : "")) + (selectedFaction === s.faction ? " selected" : "");
+        row.title = `${prettyFactionName(s.faction)} (${s.faction})`;
+        const prefix = isP ? "★ " : "";
+        row.innerHTML = `${buildShieldSvg(s.faction)}<span class="faction-name">${prefix}${prettyFactionName(s.faction)}</span><span class="faction-count">${s.count}</span>`;
+        row.addEventListener("click", () => focusFaction(s.faction));
+        listEl.appendChild(row);
+      }
+    }
+
+    function prettyGeneralName(cqiKey) {
+      const g = data?.state?.generals?.[String(cqiKey)];
+      if (!g) return `#${cqiKey}`;
+      const sub = String(g.subtype || "");
+      if (!sub) return `#${cqiKey}`;
+      const cleaned = sub
+        .replace(/^wh[23]?_(?:main|dlc\d+|pro\d+|twa\d+)_/i, "")
+        .replace(/^(?:emp|vmp|dwf|grn|chs|brt|wef|bst|nor|hef|def|lzd|skv|tmb|cst|ksl|cth|ogr|kho|nur|sla|tze|dae|chd)_/i, "");
+      const pretty = cleaned.split("_").filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+      return pretty || `#${cqiKey}`;
+    }
+
+    function colorForArmy(cqiKey, factionKey) {
+      const k = String(cqiKey || "");
+      if (!k) return colorForFaction(factionKey);
+      if (!armyColorMap.has(k)) {
+        armyColorMap.set(k, ARMY_PALETTE[armyColorMap.size % ARMY_PALETTE.length]);
+      }
+      return armyColorMap.get(k);
+    }
+
+    function dashForFaction(factionKey) {
+      const pf = data?.player_faction || "";
+      if (pf && factionKey === pf) return [];           // 내 세력: 실선
+      if (allySet.has(factionKey)) return [10, 5];      // 동맹/봉신: 긴 점선
+      return [4, 4];                                    // 적/기타: 짧은 점선
+    }
+
+    function computeFadeAlpha(evTurn, curTurn) {
+      if (!showFade) return 1.0;
+      const diff = (typeof curTurn === "number" && typeof evTurn === "number") ? (curTurn - evTurn) : 0;
+      if (diff <= 2) return 1.0;
+      if (diff <= 5) return 0.62;
+      if (diff <= 9) return 0.36;
+      return 0.18;
+    }
+
+    function collectArmiesFromEvents() {
+      const map = new Map();
+      for (const ev of events) {
+        if (!ev || ev.cqi === undefined || ev.cqi === null || ev.cqi === "") continue;
+        const ck = String(ev.cqi);
+        let item = map.get(ck);
+        if (!item) {
+          const gen = data?.state?.generals?.[ck];
+          const faction = ev.faction || (gen && gen.faction) || "";
+          item = { cqi: ck, faction, count: 0, lastTurn: ev.turn || 0 };
+          map.set(ck, item);
+        }
+        item.count++;
+        if ((ev.turn || 0) >= item.lastTurn) item.lastTurn = ev.turn || 0;
+      }
+      return Array.from(map.values());
+    }
+
+    function renderArmyList() {
+      const d = t();
+      const listEl = document.getElementById("armyList");
+      const titleEl = document.getElementById("factionPanelTitle");
+      if (!listEl) return;
+      const q = (document.getElementById("factionSearch")?.value || "").trim().toLowerCase();
+      const pf = data?.player_faction || "";
+      const allArmies = collectArmiesFromEvents();
+      const shownCount = allArmies.filter(a => !hiddenArmySet.has(a.cqi)).length;
+      if (sidebarTab === "armies") {
+        titleEl.textContent = d.armyPanelTitle(shownCount, allArmies.length);
+      }
+
+      const filtered = q
+        ? allArmies.filter(a => {
+            const gName = prettyGeneralName(a.cqi).toLowerCase();
+            const fName = prettyFactionName(a.faction).toLowerCase();
+            return gName.includes(q) || fName.includes(q) || a.cqi.includes(q);
+          })
+        : allArmies;
+
+      filtered.sort((a, b) => {
+        const aP = a.faction === pf ? 2 : (allySet.has(a.faction) ? 1 : 0);
+        const bP = b.faction === pf ? 2 : (allySet.has(b.faction) ? 1 : 0);
+        if (aP !== bP) return bP - aP;
+        if (b.count !== a.count) return b.count - a.count;
+        return Number(a.cqi) - Number(b.cqi);
+      });
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="faction-empty">${d.armyEmpty}</div>`;
+        return;
+      }
+
+      listEl.innerHTML = "";
+      for (const a of filtered) {
+        const row = document.createElement("label");
+        const isHidden = hiddenArmySet.has(a.cqi);
+        row.className = "army-row" + (isHidden ? " hidden-army" : "");
+        const swatchColor = colorForArmy(a.cqi, a.faction);
+        const roleTag = a.faction === pf ? d.styleSolid : (allySet.has(a.faction) ? d.styleAlly : d.styleEnemy);
+
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = !isHidden;
+        cb.addEventListener("change", () => {
+          if (cb.checked) hiddenArmySet.delete(a.cqi);
+          else hiddenArmySet.add(a.cqi);
+          row.classList.toggle("hidden-army", !cb.checked);
+          armyLegendKey = "";
+          renderArmyList();
+          render();
+        });
+
+        const sw = document.createElement("span");
+        sw.className = "army-swatch";
+        sw.style.background = swatchColor;
+
+        const meta = document.createElement("div");
+        meta.className = "army-meta";
+        meta.innerHTML = `<span class="army-name">${prettyGeneralName(a.cqi)}</span><span class="army-sub">${prettyFactionName(a.faction)} · ${roleTag}</span>`;
+
+        const cnt = document.createElement("span");
+        cnt.className = "faction-count";
+        cnt.textContent = a.count;
+
+        row.appendChild(cb);
+        row.appendChild(sw);
+        row.appendChild(meta);
+        row.appendChild(cnt);
+        listEl.appendChild(row);
+      }
+    }
+
+    function syncSidebarTabUI() {
+      const d = t();
+      const isF = sidebarTab === "factions";
+      document.getElementById("tabFactions").classList.toggle("active", isF);
+      document.getElementById("tabArmies").classList.toggle("active", !isF);
+      document.getElementById("factionList").style.display = isF ? "flex" : "none";
+      document.getElementById("armyList").style.display = isF ? "none" : "flex";
+      document.getElementById("armyActions").style.display = isF ? "none" : "flex";
+      document.getElementById("factionSearch").placeholder = isF ? d.factionSearchPlaceholder : d.armySearchPlaceholder;
+      if (isF) {
+        renderFactionLegend(currentFactionStats);
+      } else {
+        renderArmyList();
+      }
+    }
+
+    function drawFactionShieldCrest(factionKey, sp, isSelected, isHovered) {
+      const pf = data?.player_faction || "";
+      const isP = factionKey === pf;
+      const isA = !isP && allySet.has(factionKey);
+      const baseR = isP ? 25 : (isA ? 21 : 18);
+      const zoomBoost = Math.min(1.35, 0.85 + Math.sqrt(view.zoom) * 0.16);
+      const r = baseR * zoomBoost * (isSelected || isHovered ? 1.2 : 1.0);
+      const iconRec = getFactionIcon(factionKey);
+
+      ctx.save();
+      ctx.translate(sp.sx, sp.sy);
+
+      // 실제 워해머 3 세력 문장 PNG가 로드된 경우 원본 방패 문장을 그대로 표시
+      if (iconRec && iconRec.loaded && iconRec.img) {
+        ctx.shadowColor = isSelected ? "rgba(255,255,255,0.9)" : (isP ? "rgba(245,204,102,0.85)" : "rgba(0,0,0,0.75)");
+        ctx.shadowBlur = isSelected || isHovered || isP ? 9 : 5;
+        ctx.shadowOffsetY = 1.5;
+        const sz = r * 2.15;
+        ctx.drawImage(iconRec.img, -sz / 2, -sz / 2, sz, sz);
+        ctx.restore();
+        return;
+      }
+
+      // 폴백: 문장 이미지가 없을 때 이니셜 방패 표시
+      const fill = colorForFaction(factionKey);
+      const rim = isSelected ? "#ffffff" : (isP ? "#f5cc66" : (isA ? "#67d5ff" : "#cbb994"));
+      ctx.shadowColor = "rgba(0,0,0,0.65)";
+      ctx.shadowBlur = isSelected || isHovered ? 10 : 5;
+      ctx.shadowOffsetY = 2;
+
+      ctx.beginPath();
+      ctx.moveTo(0, -r);
+      ctx.lineTo(r * 0.9, -r * 0.62);
+      ctx.lineTo(r * 0.9, r * 0.08);
+      ctx.quadraticCurveTo(r * 0.88, r * 0.78, 0, r * 1.12);
+      ctx.quadraticCurveTo(-r * 0.88, r * 0.78, -r * 0.9, r * 0.08);
+      ctx.lineTo(-r * 0.9, -r * 0.62);
+      ctx.closePath();
+
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+
+      ctx.save();
+      ctx.clip();
+      ctx.fillStyle = "rgba(0,0,0,0.22)";
+      ctx.fillRect(0, -r, r, r * 2.2);
+      ctx.fillStyle = "#fff7e2";
+      ctx.font = `700 ${Math.max(7, Math.round(r * 0.78))}px Segoe UI, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(factionMonogram(factionKey), 0, r * 0.04);
+      ctx.restore();
+
+      ctx.lineWidth = isP || isSelected ? 2.1 : 1.5;
+      ctx.strokeStyle = rim;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function lookupTerritoryAtScreen(sx, sy) {
+      if (!data?.state?.initial_regions) return null;
+      const mr = getMapRect();
+      const wx = (sx - view.offsetX) / view.zoom;
+      const wy = (sy - view.offsetY) / view.zoom;
+      const nx = (wx - mr.x) / mr.w;
+      const ny = (wy - mr.y) / mr.h;
+      if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return null;
+
+      // 1. 정밀 Region 마스크 픽셀 조회
+      if (maskPixels && rgbToRegion.size > 0) {
+        const mx = Math.floor(nx * (maskW - 1));
+        const my = Math.floor(ny * (maskH - 1));
+        const idx = (my * maskW + mx) * 4;
+        const r = maskPixels[idx], g = maskPixels[idx + 1], b = maskPixels[idx + 2], a = maskPixels[idx + 3];
+        if (a < 128 || (r < 8 && g < 8 && b < 8)) return null;
+        const rKey = rgbToRegion.get((r << 16) | (g << 8) | b);
+        if (!rKey || !currentRegions[rKey]) return null;
+        const reg = currentRegions[rKey];
+        if (!reg.faction || reg.faction === "abandoned") return null;
+        return { regionKey: rKey, faction: reg.faction };
+      }
+
+      // 2. 보로노이 근사 폴백
+      let bestKey = null;
+      let bestReg = null;
+      let bestDistSq = Infinity;
+      const maxDist = Math.min(mr.w, mr.h) * 0.075;
+      for (const [rKey, reg] of Object.entries(currentRegions)) {
+        if (!reg || typeof reg.x !== "number" || typeof reg.y !== "number") continue;
+        const pt = toWorld(reg.x, reg.y);
+        const dSq = (wx - pt.wx) ** 2 + (wy - pt.wy) ** 2;
+        if (dSq < bestDistSq) { bestDistSq = dSq; bestKey = rKey; bestReg = reg; }
+      }
+      if (!bestReg || bestDistSq > maxDist * maxDist || !bestReg.faction || bestReg.faction === "abandoned") return null;
+      return { regionKey: bestKey, faction: bestReg.faction };
+    }
+
+    function buildTerritoryTooltipHtml(info) {
+      const d = t();
+      const pf = data?.player_faction || "";
+      const isP = info.faction === pf;
+      const isA = !isP && allySet.has(info.faction);
+      const st = currentFactionStats.get(info.faction);
+      const badge = isP
+        ? `<span class="tt-badge tt-win">${d.badgePlayer}</span>`
+        : (isA ? `<span class="tt-badge tt-neutral">${d.badgeAlly}</span>` : "");
+      return `<div class="tt-head"><span style="display:flex;align-items:center;gap:6px;">${buildShieldSvg(info.faction)}${prettyFactionName(info.faction)}</span>${badge}</div>` +
+        `<div class="tt-row"><strong>${d.ttRegion}:</strong> ${prettyRegionName(info.regionKey)}</div>` +
+        `<div class="tt-row"><strong>${d.ttFaction}:</strong> ${info.faction}</div>` +
+        (st ? `<div class="tt-row"><strong>${d.ttTerritory}:</strong> ${d.ttRegionsCount(st.count)}</div>` : "");
+    }
+
+    // 정밀 Region 마스크 기반 영토 채색
+    function rebuildTerritoryFromMask(regions) {
+      if (territoryBuffer.width !== maskW || territoryBuffer.height !== maskH) {
+        territoryBuffer.width = maskW;
+        territoryBuffer.height = maskH;
+      }
+      const imgData = territoryCtx.createImageData(maskW, maskH);
+      const out = imgData.data;
+
+      // colorKey -> 현재 소유 세력 RGB 캐시
+      const colorToFactionRgb = new Map();
+      for (const [colorKey, rKey] of rgbToRegion.entries()) {
+        const reg = regions[rKey];
+        if (!reg || !reg.faction || reg.faction === "abandoned") continue;
+        const rgb = rgbForFaction(reg.faction);
+        if (rgb) colorToFactionRgb.set(colorKey, rgb);
+      }
+
+      const len = maskW * maskH;
+      for (let p = 0; p < len; p++) {
+        const idx = p * 4;
+        if (maskPixels[idx + 3] < 128) continue;
+        const key = (maskPixels[idx] << 16) | (maskPixels[idx + 1] << 8) | maskPixels[idx + 2];
+        const rgb = colorToFactionRgb.get(key);
+        if (rgb) {
+          out[idx] = rgb[0];
+          out[idx + 1] = rgb[1];
+          out[idx + 2] = rgb[2];
+          out[idx + 3] = 255;
+        }
+      }
+      territoryCtx.putImageData(imgData, 0, 0);
+    }
+
+    // 폴백: 보로노이 근사 영토 채색
+    function rebuildTerritoryVoronoi(regions) {
+      const bw = 460;
+      const bh = 358;
+      if (territoryBuffer.width !== bw || territoryBuffer.height !== bh) {
+        territoryBuffer.width = bw;
+        territoryBuffer.height = bh;
+      }
+      const spanX = Math.max(1, bounds.maxX - bounds.minX);
+      const spanY = Math.max(1, bounds.maxY - bounds.minY);
+      const entries = [];
+      for (const reg of Object.values(regions)) {
+        if (typeof reg.x !== "number" || typeof reg.y !== "number") continue;
+        const rgb = rgbForFaction(reg.faction);
+        const nx = (reg.x - bounds.minX) / spanX;
+        const ny = 1 - (reg.y - bounds.minY) / spanY;
+        const bx = nx * bw;
+        const by = ny * bh;
+        entries.push({ x: bx, y: by, faction: reg.faction || "abandoned", rgb });
+      }
+
+      territoryCtx.clearRect(0, 0, bw, bh);
+      if (!entries.length) return;
+
+      const maxDist = entries.length > 50 ? 22 : 34;
+      const maxDistSq = maxDist * maxDist;
+      const imgData = territoryCtx.createImageData(bw, bh);
+      const buf = imgData.data;
+
+      for (let py = 0; py < bh; py++) {
+        for (let px = 0; px < bw; px++) {
+          let bestDistSq = maxDistSq;
+          let secondDistSq = maxDistSq;
+          let best = null;
+          let second = null;
+
+          for (let i = 0; i < entries.length; i++) {
+            const e = entries[i];
+            const dx = px - e.x;
+            const dy = py - e.y;
+            const dSq = dx * dx + dy * dy;
+            if (dSq < bestDistSq) {
+              secondDistSq = bestDistSq; second = best;
+              bestDistSq = dSq; best = e;
+            } else if (dSq < secondDistSq) {
+              secondDistSq = dSq; second = e;
+            }
+          }
+
+          if (best && best.rgb) {
+            const idx = (py * bw + px) * 4;
+            const dist = Math.sqrt(bestDistSq);
+            const edgeFade = dist > maxDist * 0.72
+              ? Math.max(0, 1 - (dist - maxDist * 0.72) / (maxDist * 0.28))
+              : 1;
+            const isBorder = second && second.faction !== best.faction
+              && (Math.sqrt(secondDistSq) - dist) < 1.35;
+            const shade = isBorder ? 0.62 : 1.0;
+            buf[idx]     = Math.round(best.rgb[0] * shade);
+            buf[idx + 1] = Math.round(best.rgb[1] * shade);
+            buf[idx + 2] = Math.round(best.rgb[2] * shade);
+            buf[idx + 3] = Math.round(255 * edgeFade);
+          }
+        }
+      }
+      territoryCtx.putImageData(imgData, 0, 0);
+    }
+
+    function applyLanguage() {
+      const d = t();
+      document.documentElement.lang = lang;
+      document.getElementById("langSelect").value = lang;
+      document.getElementById("lblLoadJson").textContent = d.loadJson;
+      document.getElementById("lblLoadMap").textContent = d.loadMap;
+      document.getElementById("lblLoadMask").textContent = d.loadMask;
+      document.getElementById("lblLoadFlags").textContent = d.loadFlags;
+      document.getElementById("sampleBtn").textContent = d.sampleBtn;
+      document.getElementById("saveJsonBtn").textContent = d.saveJson;
+      document.getElementById("playBtn").textContent = playing ? d.pause : d.play;
+      document.getElementById("resetBtn").textContent = d.reset;
+      document.getElementById("allBtn").textContent = d.showAll;
+      const terBtn = document.getElementById("territoryBtn");
+      terBtn.textContent = showTerritory ? d.territoryOn : d.territoryOff;
+      terBtn.classList.toggle("toggle-on", showTerritory);
+      const shBtn = document.getElementById("shieldBtn");
+      shBtn.textContent = showShields ? d.shieldsOn : d.shieldsOff;
+      shBtn.classList.toggle("toggle-on", showShields);
+      const fdBtn = document.getElementById("fadeBtn");
+      fdBtn.textContent = showFade ? d.fadeOn : d.fadeOff;
+      fdBtn.classList.toggle("toggle-on", showFade);
+      document.getElementById("tabFactions").textContent = d.tabFactions;
+      document.getElementById("tabArmies").textContent = d.tabArmies;
+      document.getElementById("armiesAllOnBtn").textContent = d.armiesAllOn;
+      document.getElementById("armiesAllOffBtn").textContent = d.armiesAllOff;
+      syncSidebarTabUI();
+      document.getElementById("alphaLabel").textContent = d.alphaLabel;
+      document.getElementById("factionSearch").placeholder = d.factionSearchPlaceholder;
+      factionLegendKey = "";
+      document.getElementById("optFilterAll").textContent = d.filterAll;
+      document.getElementById("optFilterMine").textContent = d.filterMine;
+      document.getElementById("optFilterAllies").textContent = d.filterAllies;
+      document.getElementById("optFilterTagged").textContent = d.filterTagged;
+      document.getElementById("legendBox").innerHTML = d.legendHtml;
+      document.getElementById("editorTitle").textContent = d.editorTitle;
+      document.getElementById("noteInput").placeholder = d.notePlaceholder;
+      document.getElementById("welcomeTitle").textContent = d.welcomeTitle;
+      document.getElementById("welcomeDesc").textContent = d.welcomeDesc;
+      document.getElementById("welcomeLoadBtn").textContent = d.welcomeLoadBtn;
+      document.getElementById("welcomeSampleBtn").textContent = d.welcomeSampleBtn;
+      document.getElementById("pathGuideLabel").textContent = d.pathGuideLabel;
+      document.getElementById("copyPathBtn").textContent = d.copyPath;
+      document.getElementById("dropOverlay").textContent = d.dropHint;
+      document.getElementById("optTagNone").textContent = d.tagNone;
+      document.getElementById("optTagImportant").textContent = d.tags.IMPORTANT;
+      document.getElementById("optTagDecisive").textContent = d.tags.DECISIVE;
+      document.getElementById("optTagCrisis").textContent = d.tags.CRISIS;
+      document.getElementById("optTagCounter").textContent = d.tags.COUNTER;
+      document.getElementById("optTagExpansion").textContent = d.tags.EXPANSION;
+
+      updateMaskBadge();
+      updateStatus();
+      syncEditor();
+      renderEventList();
+      render();
+    }
+
+    function passesFilter(ev) {
+      const mode = document.getElementById("filterSelect").value;
+      if (mode === "all" || !data) return true;
+      if (mode === "tagged") return Boolean(ev.tag && String(ev.tag).trim() !== "") || Boolean(ev.note && String(ev.note).trim() !== "");
+      const pf = data.player_faction || "";
+      const isMine = (ev.faction === pf) || (ev.prev_faction === pf) || (ev.winner === pf) || (ev.loser === pf) || String(ev.extra || "").includes("PLAYER");
+      if (mode === "mine") return isMine;
+      const gen = (data.state?.generals || {})[String(ev.cqi)];
+      return isMine || allySet.has(ev.faction) || allySet.has(ev.prev_faction) || allySet.has(ev.winner) || allySet.has(ev.loser) || (gen && gen.is_human);
+    }
+
+    function getCurrentEvent() {
+      if (cursor <= 0 || cursor > events.length) return null;
+      return events[cursor - 1];
+    }
+
+    function hasBattleStrengthData(ev) {
+      if (!ev || ev.type !== "BATTLE") return false;
+      return (
+        typeof ev.att_before === "number" ||
+        typeof ev.def_before === "number" ||
+        typeof ev.att_kills === "number" ||
+        typeof ev.def_kills === "number" ||
+        typeof ev.att_loss_pct === "number" ||
+        typeof ev.def_loss_pct === "number"
+      );
+    }
+
+    function fmtNum(n) {
+      return (typeof n === "number" && isFinite(n)) ? n.toLocaleString() : "-";
+    }
+
+    function buildBattleSideLine(sideLabel, factionKey, before, after, killsByEnemy, lossPct, uBefore, uAfter) {
+      const name = factionKey ? prettyFactionName(factionKey) : sideLabel;
+      const parts = [];
+      if (typeof before === "number" && typeof after === "number") {
+        const lost = Math.max(0, before - after);
+        const pctStr = (typeof lossPct === "number") ? `, ${lossPct.toFixed(1)}%` : "";
+        parts.push(`${fmtNum(before)} → ${fmtNum(after)} (-${fmtNum(lost)}${pctStr})`);
+      } else if (typeof lossPct === "number") {
+        const lossWord = lang === "ko" ? "피해" : "Loss";
+        const lostTxt = (typeof killsByEnemy === "number") ? ` (${fmtNum(killsByEnemy)})` : "";
+        parts.push(`${lossWord} ${lossPct.toFixed(1)}%${lostTxt}`);
+      } else if (typeof killsByEnemy === "number") {
+        const lossWord = lang === "ko" ? "사상자" : "Losses";
+        parts.push(`${lossWord} ${fmtNum(killsByEnemy)}`);
+      }
+      if (typeof uBefore === "number" && typeof uAfter === "number") {
+        const uLabel = lang === "ko" ? "부대" : "Units";
+        parts.push(`${uLabel} ${uBefore}→${uAfter}`);
+      } else if (typeof uAfter === "number") {
+        const uLabel = lang === "ko" ? "생존 부대" : "Units left";
+        parts.push(`${uLabel} ${uAfter}`);
+      }
+      if (!parts.length) return null;
+      return { label: `${sideLabel} (${name})`, nums: parts.join(" · ") };
+    }
+
+    function buildBattleStrengthRows(ev) {
+      if (!hasBattleStrengthData(ev)) return [];
+      const attLabel = lang === "ko" ? "공격" : "Attacker";
+      const defLabel = lang === "ko" ? "방어" : "Defender";
+      const rows = [];
+      const attRow = buildBattleSideLine(
+        attLabel, ev.attacker, ev.att_before, ev.att_after, ev.def_kills, ev.att_loss_pct, ev.att_units_before, ev.att_units_after
+      );
+      const defRow = buildBattleSideLine(
+        defLabel, ev.defender, ev.def_before, ev.def_after, ev.att_kills, ev.def_loss_pct, ev.def_units_before, ev.def_units_after
+      );
+      if (attRow) rows.push(attRow);
+      if (defRow) rows.push(defRow);
+      return rows;
+    }
+
+    function buildBattleStrengthHtml(ev) {
+      const rows = buildBattleStrengthRows(ev);
+      if (!rows.length) return "";
+      const inner = rows.map(r =>
+        `<div class="tt-force-row"><span class="tt-force-name">${r.label}</span><span class="tt-force-nums">${r.nums}</span></div>`
+      ).join("");
+      return `<div class="tt-forces">${inner}</div>`;
+    }
+
+    function buildBattleStrengthText(ev) {
+      const rows = buildBattleStrengthRows(ev);
+      return rows.map(r => `${r.label}: ${r.nums}`).join("\n");
+    }
+
+    function syncEditor() {
+      const d = t();
+      const ev = getCurrentEvent();
+      const meta = document.getElementById("editorMeta");
+      const tagSel = document.getElementById("tagSelect");
+      const noteIn = document.getElementById("noteInput");
+
+      const forcesEl = document.getElementById("editorForces");
+      if (!ev) {
+        meta.textContent = data ? d.editorSelectHint : d.editorNoData;
+        forcesEl.style.display = "none";
+        forcesEl.textContent = "";
+        tagSel.value = "";
+        noteIn.value = "";
+        tagSel.disabled = true;
+        noteIn.disabled = true;
+        return;
+      }
+
+      const region = ev.region ? ` | ${ev.region}` : "";
+      const extra = ev.extra ? ` | ${ev.extra}` : "";
+      meta.textContent = `${d.turnPrefix(ev.turn)} | ${ev.type} | ${prettyFactionName(ev.faction)}${ev.region ? " | " + prettyRegionName(ev.region) : ""}${extra}`;
+      const forceTxt = buildBattleStrengthText(ev);
+      if (forceTxt) {
+        forcesEl.textContent = forceTxt;
+        forcesEl.style.display = "block";
+      } else {
+        forcesEl.textContent = "";
+        forcesEl.style.display = "none";
+      }
+      tagSel.disabled = false;
+      noteIn.disabled = false;
+      tagSel.value = ev.tag || "";
+      noteIn.value = ev.note || "";
+    }
+
+    function renderEventList() {
+      const list = document.getElementById("eventList");
+      list.innerHTML = "";
+      events.forEach((ev, idx) => {
+        const div = document.createElement("div");
+        div.className = "event-item" + (idx === cursor - 1 ? " active" : "");
+        const tagHtml = ev.tag ? `<span class="tag-pill">${formatTag(ev.tag)}</span>` : "";
+        const region = ev.region ? ` · ${prettyRegionName(ev.region)}` : "";
+        const noteHtml = ev.note ? `<div class="note-preview">${ev.note}</div>` : "";
+        div.innerHTML = `${tagHtml}<strong>T${ev.turn}</strong> ${ev.type} <span style="color:#9fb0c7;">${prettyFactionName(ev.faction)}${region}</span>${noteHtml}`;
+        div.addEventListener("click", () => {
+          playing = false;
+          document.getElementById("playBtn").textContent = t().play;
+          cursor = idx + 1;
+          animProgress = 0;
+          document.getElementById("scrubber").value = cursor;
+          updateStatus();
+          syncEditor();
+          renderEventList();
+          render();
+        });
+        list.appendChild(div);
+      });
+    }
+
+    function isPlayerBattle(ev) {
+      const pf = data?.player_faction || "";
+      const extra = String(ev.extra || "");
+      return extra.includes("PLAYER") || (pf !== "" && ev.faction === pf);
+    }
+
+    function isAllyBattle(ev) {
+      return !isPlayerBattle(ev) && allySet.has(ev.faction);
+    }
+
+    function battlePriority(ev) {
+      const extra = String(ev.extra || "");
+      let score = 0;
+      if (isPlayerBattle(ev)) score += 100;
+      else if (isAllyBattle(ev)) score += 50;
+      if (extra.includes("VICTORY")) score += 10;
+      if (ev.tag || ev.note) score += 5;
+      return score;
+    }
+
+    // 거리 기준 없이 winner/loser 메타데이터 기반으로만 동일 전투의 반대편 중복 로그 제거
+    function deduplicateBattles(list) {
+      const dropIndices = new Set();
+      for (let i = 0; i < list.length; i++) {
+        if (dropIndices.has(i)) continue;
+        const a = list[i];
+        if (!a || a.type !== "BATTLE" || !a.winner || !a.loser) continue;
+
+        for (let j = i + 1; j < list.length; j++) {
+          if (dropIndices.has(j)) continue;
+          const b = list[j];
+          if (!b) continue;
+          if (b.turn !== a.turn) break;
+          if (b.type !== "BATTLE" || !b.winner || !b.loser) continue;
+
+          if (a.winner === b.winner && a.loser === b.loser && a.faction !== b.faction) {
+            if (battlePriority(a) >= battlePriority(b)) {
+              dropIndices.add(j);
+            } else {
+              dropIndices.add(i);
+              break;
+            }
+          }
+        }
+      }
+      return list.filter((_, idx) => !dropIndices.has(idx));
+    }
+
+    function rebuildEvents() {
+      const raw = data?.state?.timeline || [];
+      const filtered = [];
+      for (let i = 0; i < raw.length; i++) {
+        const ev = raw[i];
+        if (ev) eventRawIndexMap.set(ev, i);
+        if (passesFilter(ev)) filtered.push(ev);
+      }
+      events = deduplicateBattles(filtered);
+      cursor = 0;
+      animProgress = 0;
+      playing = false;
+      territoryCacheKey = "";
+      hoveredTarget = null;
+      hoverTooltip.style.display = "none";
+      document.getElementById("playBtn").textContent = t().play;
+      const scrubber = document.getElementById("scrubber");
+      scrubber.max = events.length;
+      scrubber.value = 0;
+      document.getElementById("welcomeCard").classList.toggle("hidden", Boolean(data));
+      updateStatus();
+      syncEditor();
+      renderEventList();
+      render();
+    }
+
+    function loadHistoryObject(obj, fileName) {
+      loadedFileName = fileName || "gh_history_export.json";
+      data = obj;
+      allySet = new Set(Array.isArray(data.ally_factions) ? data.ally_factions : []);
+      hiddenArmySet.clear();
+      armyColorMap.clear();
+      armyLegendKey = "";
+      bounds = computeBounds(data?.state?.initial_regions);
+      resetView();
+      if (maskPixels) buildRgbRegionMapping();
+      autoLoadCampaignAssets(data?.campaign_name || "main_warhammer");
+      rebuildEvents();
+    }
+
+    async function handleJsonFile(file) {
+      if (!file) return;
+      try {
+        const parsed = JSON.parse(await file.text());
+        loadHistoryObject(parsed, file.name);
+      } catch (err) {
+        alert(t().jsonError);
+      }
+    }
+
+    function handleMapFile(file) {
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => { userUploadedMap = true; mapImg = img; render(); };
+      img.src = URL.createObjectURL(file);
+    }
+
+    function handleMaskFile(file) {
+      if (!file) return;
+      const img = new Image();
+      img.onload = () => { userUploadedMask = true; applyMaskImage(img); };
+      img.src = URL.createObjectURL(file);
+    }
+
+    function loadSampleDemo() {
+      const isKo = lang === "ko";
+      const sample = {
+        campaign_name: "main_warhammer",
+        campaign_difficulty: "very hard",
+        battle_difficulty: "hard",
+        player_faction: "wh_main_emp_empire",
+        ally_factions: ["wh_main_emp_wissenland"],
+        current_turn: 9,
+        state: {
+          initialized: true,
+          start_turn: 1,
+          initial_regions: {
+            wh3_main_combi_region_altdorf: { faction: "wh_main_emp_empire", x: 560, y: 580 },
+            wh3_main_combi_region_grunburg: { faction: "wh_main_emp_empire_separatists", x: 585, y: 550 },
+            wh3_main_combi_region_helmgart: { faction: "wh_main_emp_empire_separatists", x: 530, y: 530 },
+            wh3_main_combi_region_nuln: { faction: "wh_main_emp_wissenland", x: 600, y: 510 },
+            wh3_main_combi_region_castle_drakenhof: { faction: "wh_main_vmp_schwartzhafen", x: 730, y: 540 },
+            wh3_main_combi_region_edge_nw: { faction: "abandoned", x: 40, y: 1050 },
+            wh3_main_combi_region_edge_se: { faction: "abandoned", x: 1390, y: 40 }
+          },
+          generals: {
+            "101": { cqi: 101, faction: "wh_main_emp_empire", subtype: "emp_karl_franz", is_human: true },
+            "202": { cqi: 202, faction: "wh_main_vmp_schwartzhafen", subtype: "vmp_vlad_von_carstein", is_human: false }
+          },
+          timeline: [
+            { turn: 1, type: "SPAWN", cqi: 101, faction: "wh_main_emp_empire", x: 560, y: 580, extra: "INITIAL", tag: "", note: "" },
+            { turn: 1, type: "MOVE", cqi: 101, faction: "wh_main_emp_empire", x: 585, y: 550, extra: "", tag: "", note: "" },
+            { turn: 2, type: "BATTLE", cqi: 101, faction: "wh_main_emp_empire", attacker: "wh_main_emp_empire", defender: "wh_main_emp_empire_separatists", winner: "wh_main_emp_empire", loser: "wh_main_emp_empire_separatists", att_before: 1120, att_after: 938, att_kills: 840, def_kills: 182, att_loss_pct: 16.3, def_loss_pct: 89.4, def_before: 940, def_after: 100, att_units_before: 10, att_units_after: 10, def_units_before: 8, def_units_after: 2, x: 585, y: 550, extra: "SIEGE|VICTORY|PLAYER", tag: "EXPANSION", note: isKo ? "그룬부르크 공성전 완승 후 점령" : "Occupied Grunburg after siege victory" },
+            { turn: 2, type: "REGION_CHANGE", region: "wh3_main_combi_region_grunburg", prev_faction: "wh_main_emp_empire_separatists", faction: "wh_main_emp_empire", x: 585, y: 550, extra: "OCCUPY|occupied", tag: "", note: "" },
+            { turn: 4, type: "MOVE", cqi: 101, faction: "wh_main_emp_empire", x: 530, y: 530, extra: "", tag: "", note: "" },
+            { turn: 4, type: "BATTLE", cqi: 101, faction: "wh_main_emp_empire", attacker: "wh_main_emp_empire", defender: "wh_main_emp_empire_separatists", winner: "wh_main_emp_empire", loser: "wh_main_emp_empire_separatists", att_before: 1380, att_after: 1215, att_kills: 1060, def_kills: 165, att_loss_pct: 12.0, def_loss_pct: 94.6, def_before: 1120, def_after: 60, att_units_before: 13, att_units_after: 13, def_units_before: 10, def_units_after: 1, x: 530, y: 530, extra: "AMBUSH|VICTORY|PLAYER", tag: "IMPORTANT", note: isKo ? "헬름가르트 협곡 기습 성공" : "Canyon ambush near Helmgart" },
+            { turn: 4, type: "SACK", cqi: 101, region: "wh3_main_combi_region_helmgart", prev_faction: "wh_main_emp_empire_separatists", faction: "wh_main_emp_empire", x: 530, y: 530, extra: "SACK", tag: "", note: isKo ? "군자금 확보를 위해 약탈 선택" : "Sacked for treasury funds" },
+            { turn: 6, type: "WAR_START", cqi: 202, faction: "wh_main_vmp_schwartzhafen", x: 730, y: 540, extra: "", tag: "CRISIS", note: isKo ? "블라드 폰 카르슈타인 선전포고" : "Vlad von Carstein declared war" },
+            { turn: 7, type: "MOVE", cqi: 202, faction: "wh_main_vmp_schwartzhafen", x: 660, y: 535, extra: "", tag: "", note: "" },
+            { turn: 7, type: "MOVE", cqi: 101, faction: "wh_main_emp_empire", x: 645, y: 540, extra: "", tag: "", note: "" },
+            { turn: 8, type: "BATTLE", cqi: 101, faction: "wh_main_emp_empire", attacker: "wh_main_vmp_schwartzhafen", defender: "wh_main_emp_empire", winner: "wh_main_emp_empire", loser: "wh_main_vmp_schwartzhafen", att_before: 2150, att_after: 310, att_kills: 640, def_kills: 1840, att_loss_pct: 85.6, def_loss_pct: 36.4, def_before: 1760, def_after: 1120, att_units_before: 19, att_units_after: 4, def_units_before: 16, def_units_after: 15, x: 655, y: 538, extra: "FIELD|VICTORY|PLAYER", tag: "DECISIVE", note: isKo ? "제국 동부 평원 야전 결전 승리!" : "Decisive field victory on the eastern plains!" },
+            { turn: 9, type: "REGION_CHANGE", region: "wh3_main_combi_region_castle_drakenhof", prev_faction: "wh_main_vmp_schwartzhafen", faction: "abandoned", x: 730, y: 540, extra: "RAZE|razed", tag: "", note: isKo ? "드라켄호프 성 파괴(폐허화)" : "Razed Castle Drakenhof" }
+          ]
+        }
+      };
+      loadHistoryObject(sample, "sample_reikland_history.json");
+      playing = true;
+      document.getElementById("playBtn").textContent = t().pause;
+    }
+
+    function formatDifficultyName(raw) {
+      if (raw === null || raw === undefined) return "";
+      const key = String(raw).trim().toLowerCase();
+      if (!key) return "";
+      const mapKo = {
+        "easy": "쉬움",
+        "normal": "보통",
+        "hard": "어려움",
+        "very hard": "매우 어려움",
+        "very_hard": "매우 어려움",
+        "legendary": "전설"
+      };
+      const mapEn = {
+        "easy": "Easy",
+        "normal": "Normal",
+        "hard": "Hard",
+        "very hard": "Very Hard",
+        "very_hard": "Very Hard",
+        "legendary": "Legendary"
+      };
+      if (lang === "ko") return mapKo[key] || String(raw);
+      return mapEn[key] || String(raw);
+    }
+
+    function formatDifficultyBadge(campDiff, battleDiff) {
+      const c = formatDifficultyName(campDiff);
+      const b = formatDifficultyName(battleDiff);
+      if (!c && !b) return "";
+      const cLabel = lang === "ko" ? "캠페인" : "Camp";
+      const bLabel = lang === "ko" ? "전투" : "Battle";
+      const parts = [];
+      if (c) parts.push(`${cLabel}: ${c}`);
+      if (b) parts.push(`${bLabel}: ${b}`);
+      return parts.join(" · ");
+    }
+
+    function updateStatus() {
+      const d = t();
+      const ev = getCurrentEvent();
+      const statusEl = document.getElementById("statusText");
+      const banner = document.getElementById("eventBanner");
+
+      if (!data) {
+        statusEl.textContent = d.statusInit;
+        banner.textContent = d.bannerIdle;
+        const diffBadge = document.getElementById("difficultyBadge");
+        if (diffBadge) { diffBadge.textContent = ""; diffBadge.classList.remove("visible"); }
+        return;
+      }
+
+      const turn = ev ? ev.turn : (data.state?.start_turn ?? "-");
+      const rawCamp = data.campaign_name || "";
+      const campLabel = d.campaigns[rawCamp] || rawCamp || "Unknown";
+      statusEl.textContent = d.statusFmt(campLabel, turn, cursor, events.length);
+
+      const diffBadge = document.getElementById("difficultyBadge");
+      const diffText = formatDifficultyBadge(data.campaign_difficulty, data.battle_difficulty);
+      if (diffText) {
+        diffBadge.textContent = diffText;
+        diffBadge.classList.add("visible");
+      } else {
+        diffBadge.textContent = "";
+        diffBadge.classList.remove("visible");
+      }
+
+      if (!ev) {
+        banner.textContent = d.bannerReady(events.length);
+      } else {
+        const tagText = ev.tag ? `[${formatTag(ev.tag)}] ` : "";
+        const extra = ev.extra ? ` | ${ev.extra}` : "";
+        const region = ev.region ? ` | ${ev.region}` : "";
+        const forceTxt = buildBattleStrengthText(ev);
+        const forceLine = forceTxt ? `\n${forceTxt}` : "";
+        const noteLine = ev.note ? `\n${d.notePrefix}: ${ev.note}` : "";
+        banner.textContent = `${tagText}${d.turnPrefix(ev.turn)} | ${ev.type} | ${prettyFactionName(ev.faction)}${ev.region ? " | " + prettyRegionName(ev.region) : ""}${extra}${forceLine}${noteLine}`;
+      }
+    }
+
+    function drawArrowSegment(x1, y1, x2, y2, progress, color, alpha, dashPattern, isHighlighted) {
+      const p = Math.max(0, Math.min(1, progress));
+      const cx = x1 + (x2 - x1) * p;
+      const cy = y1 + (y2 - y1) * p;
+      const s = 1 / Math.sqrt(view.zoom);
+      const a = (typeof alpha === "number") ? alpha : 1.0;
+      const widthBoost = isHighlighted ? 1.55 : 1.0;
+
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.strokeStyle = isHighlighted ? "rgba(255, 240, 180, 0.85)" : "rgba(18, 16, 12, 0.55)";
+      ctx.lineWidth = 4 * s * widthBoost;
+      ctx.lineCap = "round";
+      if (Array.isArray(dashPattern) && dashPattern.length) {
+        ctx.setLineDash(dashPattern.map(v => v * s));
+      }
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(cx, cy);
+      ctx.stroke();
+
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 2.5 * s * widthBoost;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(cx, cy);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      if (p > 0.15) {
+        const angle = Math.atan2(cy - y1, cx - x1);
+        const headLen = 9 * s * (isHighlighted ? 1.25 : 1.0);
+        ctx.fillStyle = color;
+        ctx.strokeStyle = "#1a140d";
+        ctx.lineWidth = 1.1 * s;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx - headLen * Math.cos(angle - Math.PI / 6), cy - headLen * Math.sin(angle - Math.PI / 6));
+        ctx.lineTo(cx - headLen * Math.cos(angle + Math.PI / 6), cy - headLen * Math.sin(angle + Math.PI / 6));
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawTurnPill(sx, sy, turnText, isWin, uiScale) {
+      ctx.save();
+      ctx.font = `bold ${Math.round(9 * uiScale)}px Segoe UI, sans-serif`;
+      const w = Math.max(20 * uiScale, ctx.measureText(turnText).width + 7 * uiScale);
+      const h = 13 * uiScale;
+      const x = sx - w / 2;
+      const y = sy + 11.5 * uiScale;
+
+      ctx.fillStyle = isWin ? "#183326" : "#241d17";
+      ctx.strokeStyle = isWin ? "#d9b45a" : "#8b775b";
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, 3.5);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = isWin ? "#f5e3b0" : "#e5d7c3";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(turnText, sx, y + h / 2 + 0.5);
+      ctx.restore();
+    }
+
+    function drawBattleMarker(ev, sp, isHovered) {
+      const extra = String(ev.extra || "");
+      const isSiege = extra.includes("SIEGE");
+      const isAmbush = extra.includes("AMBUSH");
+      const isPlayer = extra.includes("PLAYER") || (data?.player_faction && ev.faction === data.player_faction);
+      const isWin = isPlayer && extra.includes("VICTORY");
+      const isLoss = isPlayer && extra.includes("DEFEAT");
+
+      let bgFill = "#6f5539";
+      let rimColor = "#d9c29c";
+      let iconColor = "#f7eedc";
+      if (isWin) {
+        bgFill = "#1f6a47";
+        rimColor = "#e6c367";
+        iconColor = "#fff6db";
+      } else if (isLoss) {
+        bgFill = "#8f2629";
+        rimColor = "#d99b9b";
+        iconColor = "#ffe8e8";
+      }
+
+      const uiScale = Math.min(1.25, 0.92 + (view.zoom - 1) * 0.08);
+      const r = (isHovered ? 12.8 : 10.5) * uiScale;
+
+      ctx.save();
+      ctx.translate(sp.sx, sp.sy);
+
+      ctx.shadowColor = isHovered ? "rgba(255, 215, 102, 0.85)" : "rgba(0, 0, 0, 0.55)";
+      ctx.shadowBlur = isHovered ? 10 : 5;
+      ctx.shadowOffsetY = isHovered ? 0 : 1.5;
+
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fillStyle = bgFill;
+      ctx.fill();
+
+      ctx.shadowColor = "transparent";
+      ctx.lineWidth = isHovered ? 2.6 : 1.9;
+      ctx.strokeStyle = rimColor;
+      ctx.stroke();
+
+      ctx.scale(0.73 * uiScale, 0.73 * uiScale);
+      ctx.fillStyle = iconColor;
+      ctx.strokeStyle = iconColor;
+
+      if (isSiege) {
+        ctx.fillRect(-7, -2, 14, 9);
+        ctx.fillRect(-8, -7, 3.5, 6);
+        ctx.fillRect(-1.75, -7, 3.5, 6);
+        ctx.fillRect(4.5, -7, 3.5, 6);
+        ctx.fillStyle = bgFill;
+        ctx.beginPath();
+        ctx.arc(0, 7, 3, Math.PI, 0);
+        ctx.fill();
+      } else if (isAmbush) {
+        ctx.lineWidth = 2.3;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-7, 6); ctx.lineTo(5, -6);
+        ctx.moveTo(-6, 1); ctx.lineTo(-1, 6);
+        ctx.stroke();
+        ctx.lineWidth = 2.1;
+        ctx.strokeStyle = "#ffd166";
+        ctx.beginPath();
+        ctx.moveTo(1, -7);
+        ctx.lineTo(-3, -1);
+        ctx.lineTo(2, -1);
+        ctx.lineTo(-1, 6);
+        ctx.stroke();
+      } else {
+        ctx.lineWidth = 2.3;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(-7, -7); ctx.lineTo(7, 7);
+        ctx.moveTo(7, -7); ctx.lineTo(-7, 7);
+        ctx.moveTo(-7, 3); ctx.lineTo(-3, 7);
+        ctx.moveTo(7, 3); ctx.lineTo(3, 7);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+      drawTurnPill(sp.sx, sp.sy, t().turnShort(ev.turn), isWin, uiScale);
+      return r + 3;
+    }
+
+    function drawCaptureFlag(ev, sp, isHovered) {
+      const color = colorForFaction(ev.faction);
+      const scale = isHovered ? 1.05 : 0.85;
+      ctx.save();
+      ctx.translate(sp.sx, sp.sy);
+      ctx.scale(scale, scale);
+      ctx.strokeStyle = "#2b1f14";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(0, 7); ctx.lineTo(0, -9);
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.strokeStyle = "#f2dfb5";
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      ctx.moveTo(0, -9); ctx.lineTo(12, -5.5); ctx.lineTo(0, -1);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawRazeMarker(sp, isHovered) {
+      const r = isHovered ? 10 : 8.2;
+      ctx.save();
+      ctx.translate(sp.sx, sp.sy);
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fillStyle = "#2a2826";
+      ctx.fill();
+      ctx.strokeStyle = "#b8b2a6";
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.strokeStyle = "#e6dfd3";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(-4, -4); ctx.lineTo(4, 4);
+      ctx.moveTo(4, -4); ctx.lineTo(-4, 4);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawSackMarker(sp, isHovered) {
+      const scale = isHovered ? 1.15 : 0.92;
+      ctx.save();
+      ctx.translate(sp.sx, sp.sy);
+      ctx.scale(scale, scale);
+      // 주황/금 불꽃 삼각 배지
+      ctx.fillStyle = "#e07a18";
+      ctx.strokeStyle = "#26160a";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(0, -9);
+      ctx.lineTo(8, 6);
+      ctx.lineTo(-8, 6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#ffe699";
+      ctx.beginPath();
+      ctx.moveTo(0, -4);
+      ctx.lineTo(4, 4);
+      ctx.lineTo(-4, 4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawTagStar(sp) {
+      ctx.save();
+      ctx.font = "bold 12px Segoe UI, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#ffd166";
+      ctx.strokeStyle = "#1b140c";
+      ctx.lineWidth = 2.5;
+      ctx.strokeText("★", sp.sx + 10.5, sp.sy - 10.5);
+      ctx.fillText("★", sp.sx + 10.5, sp.sy - 10.5);
+      ctx.restore();
+    }
+
+    function render() {
+      hitTargets = [];
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // 필터 적용 여부와 무관하게 전체 타임라인의 REGION_CHANGE(점령/거래/합병/파괴)를
+      // 현재 재생 시점까지 반영해 지도 판도가 항상 정확하게 변하도록 유지
+      const regions = structuredClone(data?.state?.initial_regions || {});
+      const rawTimeline = data?.state?.timeline || [];
+      let maxRawIdx = -1;
+      if (cursor > 0 && events[cursor - 1]) {
+        const mapped = eventRawIndexMap.get(events[cursor - 1]);
+        maxRawIdx = (typeof mapped === "number") ? mapped : -1;
+      }
+      let regionChangeCount = 0;
+      for (let i = 0; i <= maxRawIdx && i < rawTimeline.length; i++) {
+        const ev = rawTimeline[i];
+        if (ev?.type === "REGION_CHANGE" && ev.region && regions[ev.region]) {
+          regions[ev.region].faction = ev.faction;
+          regionChangeCount++;
+        }
+      }
+      currentRegions = regions;
+      currentFactionStats = computeFactionStats(regions);
+      const legKey = `${loadedFileName}_${cursor}_${regionChangeCount}_${selectedFaction || ""}_${lang}`;
+      if (factionLegendKey !== legKey) {
+        if (sidebarTab === "factions") renderFactionLegend(currentFactionStats);
+        factionLegendKey = legKey;
+      }
+      const aKey = `${loadedFileName}_${events.length}_${hiddenArmySet.size}_${sidebarTab}_${lang}`;
+      if (armyLegendKey !== aKey) {
+        if (sidebarTab === "armies") renderArmyList();
+        armyLegendKey = aKey;
+      }
+
+      const mr = getMapRect();
+
+      // 월드 레이어
+      ctx.save();
+      ctx.translate(view.offsetX, view.offsetY);
+      ctx.scale(view.zoom, view.zoom);
+
+      if (mapImg) {
+        ctx.drawImage(mapImg, mr.x, mr.y, mr.w, mr.h);
+      }
+
+      if (showTerritory && territoryOpacity > 0 && data?.state?.initial_regions) {
+        const useMask = Boolean(maskPixels && rgbToRegion.size > 0);
+        const cacheKey = `${loadedFileName}_${useMask ? "M" : "V"}_${cursor}_${regionChangeCount}`;
+        if (territoryCacheKey !== cacheKey) {
+          if (useMask) rebuildTerritoryFromMask(regions);
+          else rebuildTerritoryVoronoi(regions);
+          territoryCacheKey = cacheKey;
+        }
+        ctx.save();
+        ctx.globalCompositeOperation = "multiply";
+        ctx.globalAlpha = territoryOpacity;
+        ctx.imageSmoothingEnabled = !useMask;
+        ctx.drawImage(territoryBuffer, mr.x, mr.y, mr.w, mr.h);
+        ctx.restore();
+      }
+
+      const lastGeneralPos = new Map();
+      const curEv = (cursor > 0 && events[cursor - 1]) ? events[cursor - 1] : null;
+      const curTurn = curEv ? (curEv.turn || 0) : 0;
+      const focusCqi = (hoveredTarget && hoveredTarget.ev && hoveredTarget.ev.cqi !== undefined && hoveredTarget.ev.cqi !== null)
+        ? String(hoveredTarget.ev.cqi)
+        : ((curEv && curEv.cqi !== undefined && curEv.cqi !== null && playing === false && hoveredTarget) ? String(curEv.cqi) : "");
+
+      for (let i = 0; i < cursor; i++) {
+        const ev = events[i];
+        if (!ev || typeof ev.x !== "number" || typeof ev.y !== "number") continue;
+        const key = String(ev.cqi ?? "");
+        const prev = lastGeneralPos.get(key);
+
+        if (ev.type === "MOVE" && prev && !(key && hiddenArmySet.has(key))) {
+          const p1 = toWorld(prev.x, prev.y);
+          const wpt = toWorld(ev.x, ev.y);
+          const color = colorForArmy(key, ev.faction);
+          const dash = dashForFaction(ev.faction);
+          const isFocus = focusCqi !== "" && key === focusCqi;
+          let alpha = computeFadeAlpha(ev.turn, curTurn);
+          if (focusCqi !== "") alpha = isFocus ? 1.0 : 0.14;
+          drawArrowSegment(p1.wx, p1.wy, wpt.wx, wpt.wy, 1, color, alpha, dash, isFocus);
+        }
+
+        if (key) lastGeneralPos.set(key, { x: ev.x, y: ev.y });
+      }
+
+      if (playing && cursor < events.length) {
+        const ev = events[cursor];
+        if (ev && typeof ev.x === "number" && typeof ev.y === "number") {
+          const wpt = toWorld(ev.x, ev.y);
+          const key = String(ev.cqi ?? "");
+          const prev = lastGeneralPos.get(key);
+          const color = colorForArmy(key, ev.faction);
+          const dash = dashForFaction(ev.faction);
+
+          if (ev.type === "MOVE" && prev && !(key && hiddenArmySet.has(key))) {
+            const p1 = toWorld(prev.x, prev.y);
+            drawArrowSegment(p1.wx, p1.wy, wpt.wx, wpt.wy, animProgress, color, 1.0, dash, true);
+          } else if ((ev.type === "REGION_CHANGE" || ev.type === "SACK") && showTerritory) {
+            ctx.save();
+            ctx.strokeStyle = ev.type === "SACK" ? "#ff9f38" : color;
+            ctx.lineWidth = 2.2 / Math.sqrt(view.zoom);
+            ctx.globalAlpha = 1 - animProgress;
+            ctx.beginPath();
+            ctx.arc(wpt.wx, wpt.wy, (8 + animProgress * 28) / Math.sqrt(view.zoom), 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+      }
+
+      ctx.restore();
+
+      // 세력별 방패 문장 레이어 (각 세력 영토 중심에 배치)
+      if (showShields && currentFactionStats.size > 0) {
+        for (const st of currentFactionStats.values()) {
+          if (!st.anchor) continue;
+          const wpt = toWorld(st.anchor.x, st.anchor.y);
+          const sp = worldToScreen(wpt.wx, wpt.wy);
+          if (sp.sx < -64 || sp.sx > canvas.width + 64 || sp.sy < -64 || sp.sy > canvas.height + 64) continue;
+          const isSel = selectedFaction === st.faction;
+          const isHov = hoveredTerritory && hoveredTerritory.faction === st.faction;
+          drawFactionShieldCrest(st.faction, sp, isSel, isHov);
+        }
+      }
+
+      // 스크린 레이어
+      for (let i = 0; i < cursor; i++) {
+        const ev = events[i];
+        if (!ev || typeof ev.x !== "number" || typeof ev.y !== "number") continue;
+        const wpt = toWorld(ev.x, ev.y);
+        const sp = worldToScreen(wpt.wx, wpt.wy);
+        if (sp.sx < -40 || sp.sx > canvas.width + 40 || sp.sy < -40 || sp.sy > canvas.height + 40) continue;
+
+        const isHovered = hoveredTarget && hoveredTarget.eventIndex === i;
+
+        if (ev.type === "REGION_CHANGE" && showTerritory) {
+          const isRazed = ev.faction === "abandoned" || String(ev.extra || "").includes("RAZE");
+          if (isRazed) {
+            const rsp = { sx: sp.sx, sy: sp.sy };
+            drawRazeMarker(rsp, isHovered);
+            hitTargets.push({ x: rsp.sx, y: rsp.sy, r: 12, ev, eventIndex: i });
+          } else {
+            const fsp = { sx: sp.sx - 11, sy: sp.sy - 8 };
+            drawCaptureFlag(ev, fsp, isHovered);
+            hitTargets.push({ x: fsp.sx + 4, y: fsp.sy - 3, r: 12, ev, eventIndex: i });
+          }
+        } else if (ev.type === "SACK") {
+          const ssp = { sx: sp.sx + 13, sy: sp.sy - 8 };
+          drawSackMarker(ssp, isHovered);
+          hitTargets.push({ x: ssp.sx, y: ssp.sy, r: 12, ev, eventIndex: i });
+        } else if (ev.type === "BATTLE" && !(ev.cqi !== undefined && ev.cqi !== null && hiddenArmySet.has(String(ev.cqi)))) {
+          const hitR = drawBattleMarker(ev, sp, isHovered);
+          hitTargets.push({ x: sp.sx, y: sp.sy, r: hitR, ev, eventIndex: i });
+        } else if (ev.type === "WAR_START") {
+          hitTargets.push({ x: sp.sx, y: sp.sy, r: 13, ev, eventIndex: i });
+        }
+
+        if (ev.tag || ev.note) {
+          drawTagStar(sp);
+        }
+      }
+
+      if (playing && cursor < events.length) {
+        const ev = events[cursor];
+        if (ev && ev.type === "BATTLE" && typeof ev.x === "number" && typeof ev.y === "number") {
+          const wpt = toWorld(ev.x, ev.y);
+          const sp = worldToScreen(wpt.wx, wpt.wy);
+          ctx.save();
+          ctx.globalAlpha = 0.4 + 0.6 * animProgress;
+          drawBattleMarker(ev, sp, false);
+          ctx.restore();
+        }
+      }
+    }
+
+    function buildTooltipHtml(ev) {
+      const d = t();
+      const extra = String(ev.extra || "");
+      let title = d.eventLabels[ev.type] || ev.type;
+      let badgeHtml = `<span class="tt-badge tt-neutral">${d.turnPrefix(ev.turn)}</span>`;
+
+      if (ev.type === "BATTLE") {
+        const bKey = extra.includes("SIEGE") ? "SIEGE" : (extra.includes("AMBUSH") ? "AMBUSH" : "FIELD");
+        title = d.battleTypes[bKey];
+        const isWin = extra.includes("VICTORY");
+        const isLoss = extra.includes("DEFEAT");
+        const resText = isWin ? d.results.VICTORY : (isLoss ? d.results.DEFEAT : "");
+        const cls = isWin ? "tt-win" : (isLoss ? "tt-loss" : "tt-neutral");
+        badgeHtml = `<span class="tt-badge ${cls}">${d.turnPrefix(ev.turn)}${resText ? " · " + resText : ""}</span>`;
+      } else if (ev.type === "REGION_CHANGE") {
+        const isRazed = ev.faction === "abandoned" || extra.includes("RAZE");
+        title = isRazed ? d.eventLabels.REGION_RAZE : d.eventLabels.REGION_OCCUPY;
+        badgeHtml = `<span class="tt-badge ${isRazed ? "tt-loss" : "tt-win"}">${d.turnPrefix(ev.turn)}</span>`;
+      } else if (ev.type === "SACK") {
+        title = d.eventLabels.SACK;
+        badgeHtml = `<span class="tt-badge tt-warn">${d.turnPrefix(ev.turn)}</span>`;
+      }
+
+      const rows = [];
+      if (ev.type === "BATTLE" && (ev.winner || ev.loser)) {
+        const wLabel = lang === "ko" ? "승자" : "Winner";
+        const lLabel = lang === "ko" ? "패자" : "Loser";
+        if (ev.winner) rows.push(`<div class="tt-row"><strong>${wLabel}:</strong> ${prettyFactionName(ev.winner)}</div>`);
+        if (ev.loser) rows.push(`<div class="tt-row"><strong>${lLabel}:</strong> ${prettyFactionName(ev.loser)}</div>`);
+      } else {
+        rows.push(`<div class="tt-row"><strong>${d.ttFaction}:</strong> ${prettyFactionName(ev.faction)}</div>`);
+      }
+      if (ev.region) rows.push(`<div class="tt-row"><strong>${d.ttRegion}:</strong> ${prettyRegionName(ev.region)}</div>`);
+      if (ev.prev_faction) rows.push(`<div class="tt-row"><strong>${d.ttPrev}:</strong> ${prettyFactionName(ev.prev_faction)}</div>`);
+      if (ev.tag) rows.push(`<div class="tt-row"><strong>${d.ttTag}:</strong> ${formatTag(ev.tag)}</div>`);
+      rows.push(`<div class="tt-row"><strong>${d.ttPos}:</strong> (${ev.x}, ${ev.y})</div>`);
+
+      const forcesHtml = buildBattleStrengthHtml(ev);
+      const noteHtml = ev.note ? `<div class="tt-note">${d.notePrefix}: ${ev.note}</div>` : "";
+      return `<div class="tt-head"><span>${title}</span>${badgeHtml}</div>${rows.join("")}${forcesHtml}${noteHtml}`;
+    }
+
+    function getCanvasMousePos(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: (e.clientX - rect.left) * (canvas.width / rect.width),
+        y: (e.clientY - rect.top) * (canvas.height / rect.height)
+      };
+    }
+
+    canvas.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const pos = getCanvasMousePos(e);
+      const factor = e.deltaY < 0 ? 1.22 : (1 / 1.22);
+      zoomAt(pos.x, pos.y, factor);
+    }, { passive: false });
+
+    canvas.addEventListener("mousedown", (e) => {
+      if (e.button !== 0) return;
+      const pos = getCanvasMousePos(e);
+      isPanning = true;
+      panMoved = false;
+      panStartX = pos.x;
+      panStartY = pos.y;
+      panOriginX = view.offsetX;
+      panOriginY = view.offsetY;
+      canvas.style.cursor = "grabbing";
+    });
+
+    window.addEventListener("mouseup", () => {
+      if (!isPanning) return;
+      isPanning = false;
+      canvas.style.cursor = hoveredTarget ? "pointer" : (view.zoom > 1 ? "grab" : "default");
+    });
+
+    canvas.addEventListener("mousemove", (e) => {
+      const pos = getCanvasMousePos(e);
+
+      if (isPanning) {
+        const dx = pos.x - panStartX;
+        const dy = pos.y - panStartY;
+        if (Math.abs(dx) > 4 || Math.abs(dy) > 4) panMoved = true;
+        view.offsetX = panOriginX + dx;
+        view.offsetY = panOriginY + dy;
+        clampView();
+        hoverTooltip.style.display = "none";
+        render();
+        return;
+      }
+
+      let found = null;
+      for (let i = hitTargets.length - 1; i >= 0; i--) {
+        const h = hitTargets[i];
+        const dx = pos.x - h.x;
+        const dy = pos.y - h.y;
+        if (dx * dx + dy * dy <= h.r * h.r) {
+          found = h;
+          break;
+        }
+      }
+
+      let terInfo = null;
+      if (found) {
+        canvas.style.cursor = "pointer";
+        hoverTooltip.innerHTML = buildTooltipHtml(found.ev);
+        hoverTooltip.style.display = "block";
+      } else {
+        terInfo = lookupTerritoryAtScreen(pos.x, pos.y);
+        if (terInfo) {
+          canvas.style.cursor = view.zoom > 1 ? "grab" : "default";
+          hoverTooltip.innerHTML = buildTerritoryTooltipHtml(terInfo);
+          hoverTooltip.style.display = "block";
+        } else {
+          canvas.style.cursor = view.zoom > 1 ? "grab" : "default";
+          hoverTooltip.style.display = "none";
+        }
+      }
+
+      if (found || terInfo) {
+        const left = Math.min(window.innerWidth - 330, e.clientX + 16);
+        const top = Math.min(window.innerHeight - 170, e.clientY + 16);
+        hoverTooltip.style.left = `${Math.max(10, left)}px`;
+        hoverTooltip.style.top = `${Math.max(10, top)}px`;
+      }
+
+      const prevTerKey = hoveredTerritory ? `${hoveredTerritory.regionKey}|${hoveredTerritory.faction}` : "";
+      const nextTerKey = terInfo ? `${terInfo.regionKey}|${terInfo.faction}` : "";
+      if (hoveredTarget !== found || prevTerKey !== nextTerKey) {
+        hoveredTarget = found;
+        hoveredTerritory = terInfo;
+        render();
+      }
+    });
+
+    canvas.addEventListener("mouseleave", () => {
+      hoveredTarget = null;
+      hoveredTerritory = null;
+      hoverTooltip.style.display = "none";
+      if (!isPanning) canvas.style.cursor = "default";
+      render();
+    });
+
+    canvas.addEventListener("click", () => {
+      if (panMoved || !hoveredTarget) return;
+      playing = false;
+      document.getElementById("playBtn").textContent = t().play;
+      cursor = hoveredTarget.eventIndex + 1;
+      animProgress = 0;
+      document.getElementById("scrubber").value = cursor;
+      updateStatus();
+      syncEditor();
+      renderEventList();
+      render();
+    });
+
+    document.getElementById("zoomInBtn").addEventListener("click", () => zoomAt(canvas.width / 2, canvas.height / 2, 1.35));
+    document.getElementById("zoomOutBtn").addEventListener("click", () => zoomAt(canvas.width / 2, canvas.height / 2, 1 / 1.35));
+    document.getElementById("zoomResetBtn").addEventListener("click", resetView);
+
+    function tick(now) {
+      if (!lastTime) lastTime = now;
+      const dt = (now - lastTime) / 1000;
+      lastTime = now;
+
+      if (playing && cursor < events.length) {
+        const speed = Number(document.getElementById("speedSelect").value || 1);
+        animProgress += dt * 2.2 * speed;
+        if (animProgress >= 1) {
+          cursor++;
+          animProgress = 0;
+          document.getElementById("scrubber").value = cursor;
+          updateStatus();
+          syncEditor();
+          if (cursor >= events.length) {
+            playing = false;
+            document.getElementById("playBtn").textContent = t().play;
+            renderEventList();
+          }
+        }
+        render();
+      }
+      requestAnimationFrame(tick);
+    }
+
+    window.addEventListener("dragenter", (e) => {
+      e.preventDefault();
+      dragCounter++;
+      document.getElementById("dropOverlay").classList.add("visible");
+    });
+    window.addEventListener("dragover", (e) => e.preventDefault());
+    window.addEventListener("dragleave", () => {
+      dragCounter = Math.max(0, dragCounter - 1);
+      if (dragCounter === 0) document.getElementById("dropOverlay").classList.remove("visible");
+    });
+    window.addEventListener("drop", async (e) => {
+      e.preventDefault();
+      dragCounter = 0;
+      document.getElementById("dropOverlay").classList.remove("visible");
+      const files = Array.from(e.dataTransfer?.files || []);
+      for (const file of files) {
+        const lower = file.name.toLowerCase();
+        if (lower.endsWith(".json") || file.type === "application/json") {
+          await handleJsonFile(file);
+        } else if (file.type.startsWith("image/") || /\.(png|bmp|jpg|jpeg|webp)$/i.test(lower)) {
+          if (lower.includes("mask") || lower.includes("lookup")) handleMaskFile(file);
+          else handleMapFile(file);
+        }
+      }
+    });
+
+    document.getElementById("langSelect").addEventListener("change", (e) => {
+      lang = e.target.value === "ko" ? "ko" : "en";
+      localStorage.setItem("gh_viewer_lang", lang);
+      applyLanguage();
+    });
+
+    document.getElementById("territoryBtn").addEventListener("click", () => {
+      showTerritory = !showTerritory;
+      applyLanguage();
+    });
+
+    document.getElementById("shieldBtn").addEventListener("click", () => {
+      showShields = !showShields;
+      applyLanguage();
+    });
+
+    document.getElementById("fadeBtn").addEventListener("click", () => {
+      showFade = !showFade;
+      applyLanguage();
+    });
+
+    document.getElementById("tabFactions").addEventListener("click", () => {
+      sidebarTab = "factions";
+      syncSidebarTabUI();
+    });
+
+    document.getElementById("tabArmies").addEventListener("click", () => {
+      sidebarTab = "armies";
+      syncSidebarTabUI();
+    });
+
+    document.getElementById("armiesAllOnBtn").addEventListener("click", () => {
+      hiddenArmySet.clear();
+      armyLegendKey = "";
+      renderArmyList();
+      render();
+    });
+
+    document.getElementById("armiesAllOffBtn").addEventListener("click", () => {
+      for (const a of collectArmiesFromEvents()) hiddenArmySet.add(a.cqi);
+      armyLegendKey = "";
+      renderArmyList();
+      render();
+    });
+
+    document.getElementById("factionSearch").addEventListener("input", () => {
+      if (sidebarTab === "factions") renderFactionLegend(currentFactionStats);
+      else renderArmyList();
+    });
+
+    document.getElementById("territoryAlpha").addEventListener("input", (e) => {
+      territoryOpacity = Number(e.target.value) / 100;
+      render();
+    });
+
+    document.getElementById("jsonInput").addEventListener("change", (e) => handleJsonFile(e.target.files[0]));
+    document.getElementById("welcomeJsonInput").addEventListener("change", (e) => handleJsonFile(e.target.files[0]));
+    document.getElementById("mapInput").addEventListener("change", (e) => handleMapFile(e.target.files[0]));
+    document.getElementById("maskInput").addEventListener("change", (e) => handleMaskFile(e.target.files[0]));
+    document.getElementById("flagsInput").addEventListener("change", (e) => handleFlagsFolder(e.target.files));
+    document.getElementById("sampleBtn").addEventListener("click", loadSampleDemo);
+    document.getElementById("welcomeSampleBtn").addEventListener("click", loadSampleDemo);
+
+    document.getElementById("copyPathBtn").addEventListener("click", async () => {
+      const pathText = document.getElementById("steamPathCode").textContent;
+      try {
+        await navigator.clipboard.writeText(pathText);
+        const btn = document.getElementById("copyPathBtn");
+        btn.textContent = t().copiedPath;
+        setTimeout(() => { btn.textContent = t().copyPath; }, 1600);
+      } catch (_) {}
+    });
+
+    document.getElementById("saveJsonBtn").addEventListener("click", () => {
+      if (!data) return;
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = loadedFileName.replace(/\.json$/i, "") + "_tagged.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    document.getElementById("tagSelect").addEventListener("change", (e) => {
+      const ev = getCurrentEvent();
+      if (!ev) return;
+      ev.tag = e.target.value;
+      updateStatus();
+      renderEventList();
+      render();
+    });
+
+    document.getElementById("noteInput").addEventListener("input", (e) => {
+      const ev = getCurrentEvent();
+      if (!ev) return;
+      ev.note = e.target.value;
+      updateStatus();
+      renderEventList();
+      render();
+    });
+
+    document.getElementById("playBtn").addEventListener("click", () => {
+      if (!events.length) return;
+      if (cursor >= events.length) { cursor = 0; animProgress = 0; }
+      playing = !playing;
+      document.getElementById("playBtn").textContent = playing ? t().pause : t().play;
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      playing = false; cursor = 0; animProgress = 0;
+      document.getElementById("playBtn").textContent = t().play;
+      document.getElementById("scrubber").value = 0;
+      updateStatus(); syncEditor(); renderEventList(); render();
+    });
+
+    document.getElementById("allBtn").addEventListener("click", () => {
+      playing = false; cursor = events.length; animProgress = 0;
+      document.getElementById("playBtn").textContent = t().play;
+      document.getElementById("scrubber").value = cursor;
+      updateStatus(); syncEditor(); renderEventList(); render();
+    });
+
+    document.getElementById("filterSelect").addEventListener("change", rebuildEvents);
+    document.getElementById("scrubber").addEventListener("input", (e) => {
+      playing = false;
+      document.getElementById("playBtn").textContent = t().play;
+      cursor = Number(e.target.value);
+      animProgress = 0;
+      updateStatus(); syncEditor(); renderEventList(); render();
+    });
+
+    window.addEventListener("resize", resizeCanvas);
+    if (typeof ResizeObserver !== "undefined") {
+      new ResizeObserver(resizeCanvas).observe(document.getElementById("mapStage"));
+    }
+    applyLanguage();
+    resizeCanvas();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
