@@ -1347,45 +1347,70 @@
       return null;
     }
 
+    // GitHub Pages Rate Limit 방지: 세력당 1개 URL만 요청 + 최대 6개 동시 로딩 + 배치 리렌더
+    const iconLoadQueue = [];
+    let iconInFlight = 0;
+    const MAX_ICON_IN_FLIGHT = 6;
+    let iconRenderTimer = null;
+
+    function scheduleIconRender() {
+      if (iconRenderTimer) return;
+      iconRenderTimer = setTimeout(() => {
+        iconRenderTimer = null;
+        factionLegendKey = "";
+        render();
+      }, 150);
+    }
+
+    function pumpIconQueue() {
+      while (iconInFlight < MAX_ICON_IN_FLIGHT && iconLoadQueue.length > 0) {
+        const job = iconLoadQueue.shift();
+        iconInFlight++;
+        const img = new Image();
+        const done = () => {
+          iconInFlight--;
+          pumpIconQueue();
+        };
+        img.onload = () => {
+          job.rec.img = img;
+          job.rec.loaded = true;
+          job.rec.src = job.src;
+          scheduleIconRender();
+          done();
+        };
+        img.onerror = () => {
+          job.rec.failed = true;
+          done();
+        };
+        img.src = job.src;
+      }
+    }
+
     function getFactionIcon(key) {
       if (!key) return null;
       const uploadedUrl = findUploadedFlagUrl(key);
       const cached = factionIconCache.get(key);
       if (cached && (!uploadedUrl || cached.src === uploadedUrl)) return cached;
 
-      const rec = { img: null, loaded: false, src: "" };
+      const rec = { img: null, loaded: false, failed: false, src: "" };
       factionIconCache.set(key, rec);
 
-      const urlList = [];
+      let src = "";
       if (uploadedUrl) {
-        urlList.push(uploadedUrl);
+        src = uploadedUrl;
       } else {
-        for (const c of resolveFlagCandidates(key)) {
-          urlList.push(`ui/flags/${c}/mon_64.png`);
-          urlList.push(`ui/flags/${c}/mon_24.png`);
-          urlList.push(`flags/${c}/mon_64.png`);
-          urlList.push(`flags/${c}/mon_24.png`);
-          urlList.push(`../ui/flags/${c}/mon_64.png`);
-          urlList.push(`flags/${c}.png`);
+        const cands = resolveFlagCandidates(key);
+        if (cands.length > 0) {
+          src = `ui/flags/${cands[0]}/mon_64.png`;
         }
       }
+      if (!src) {
+        rec.failed = true;
+        return rec;
+      }
 
-      let idx = 0;
-      const tryNext = () => {
-        if (idx >= urlList.length) return;
-        const src = urlList[idx++];
-        const img = new Image();
-        img.onload = () => {
-          rec.img = img;
-          rec.loaded = true;
-          rec.src = src;
-          factionLegendKey = "";
-          render();
-        };
-        img.onerror = tryNext;
-        img.src = src;
-      };
-      tryNext();
+      iconLoadQueue.push({ rec, src });
+      pumpIconQueue();
       return rec;
     }
 
