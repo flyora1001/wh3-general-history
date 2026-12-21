@@ -1,6 +1,7 @@
 # WH3 General History Replay Viewer
 
 - **Live Viewer / 웹 뷰어 바로 열기:** https://flyora1001.github.io/wh3-general-history/
+- **Total War: WARHAMMER III Workshop item:** https://steamcommunity.com/sharedfiles/filedetails/?id=3859816749
 
 An interactive campaign history and replay viewer for **Total War: WARHAMMER III** (`Immortal Empires` & `Realm of Chaos`).
 
